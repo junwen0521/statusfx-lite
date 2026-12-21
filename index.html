@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StatusFX Lite — Interactive 60fps Combat Status & Reaction Sandbox</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%23a78bfa'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='7' fill='%230b1120'/%3E%3Cpath d='M16 4l9 5v10l-9 9-9-9V9z' fill='url(%23g)'/%3E%3Cpath d='M17 9l-5 8h4l-1 6 5-8h-4z' fill='%230b1120'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #080d1a;
+  --panel: #10182b;
+  --panel-2: #16213a;
+  --border: #243354;
+  --text: #e6edf7;
+  --muted: #8ea1c2;
+  --accent: #38bdf8;
+  --accent-2: #a78bfa;
+  --green: #4ade80;
+  --amber: #facc15;
+  --red: #f43f5e;
+  --orange: #fb923c;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-x: hidden;
+  width: 100%;
+}
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px;
+  background: linear-gradient(90deg, #0c1426 0%, #121d36 100%);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-logo {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: linear-gradient(135deg, #38bdf8, #a78bfa);
+  display: grid; place-items: center; font-weight: 800; color: #07101f; font-size: 14px; flex-shrink: 0;
+}
+.brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+.brand-sub { font-size: 11px; color: var(--muted); }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  background: rgba(56,189,248,0.16); color: var(--accent); border: 1px solid rgba(56,189,248,0.35);
+}
+.badge.lite { background: rgba(250,204,21,0.16); color: var(--amber); border-color: rgba(250,204,21,0.4); }
+.badge.ok { background: rgba(74,222,128,0.15); color: var(--green); border-color: rgba(74,222,128,0.35); }
+.badge.warn { background: rgba(250,204,21,0.15); color: var(--amber); border-color: rgba(250,204,21,0.35); }
+.badge.err { background: rgba(244,63,94,0.15); color: var(--red); border-color: rgba(244,63,94,0.35); }
+
+.top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn {
+  appearance: none; border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+  padding: 6px 11px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.08s;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+}
+.btn:hover { background: #1e2d4f; border-color: #3a5282; }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; color: #fff; }
+.btn.primary:hover { filter: brightness(1.1); }
+.btn.upgrade { background: linear-gradient(135deg, #f59e0b, #ea580c); border-color: #fbbf24; color: #fff; }
+.btn.danger { border-color: rgba(244,63,94,0.45); color: #fda4af; }
+.btn.sm { padding: 4px 8px; font-size: 11px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
+  max-width: 1680px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.sidebar, .main {
+  display: flex; flex-direction: column; gap: 12px; min-width: 0; width: 100%;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  min-width: 0;
+  width: 100%;
+}
+.card-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px;
+}
+.card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+
+.tabs { display: flex; gap: 4px; background: #0a1020; padding: 4px; border-radius: 8px; border: 1px solid var(--border); }
+.tab {
+  flex: 1; text-align: center; padding: 6px 6px; border-radius: 6px; border: 0;
+  background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.tab.active { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px #334a78; }
+
+.sidebar input, .sidebar select, .sidebar textarea {
+  min-width: 0; width: 100%;
+  background: #0a1020; color: var(--text);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 8px; font-size: 12px; font-family: inherit;
+}
+.sidebar input[type="checkbox"] { width: auto; }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.field label { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+.preset-list { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.preset-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border);
+  background: #0c1324; color: var(--text); cursor: pointer; text-align: left; width: 100%;
+}
+.preset-item:hover { border-color: #3a5282; background: #131f39; }
+.preset-item.active { border-color: var(--accent); background: rgba(56,189,248,0.12); }
+.preset-item.locked { opacity: 0.55; }
+
+.item-list { display: flex; flex-direction: column; gap: 5px; max-height: 210px; overflow-y: auto; }
+.list-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: #0c1324;
+  cursor: pointer; width: 100%; text-align: left; color: var(--text);
+}
+.list-row.active { border-color: var(--accent); background: rgba(56,189,248,0.12); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+
+.stage-grid {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 12px;
+}
+.canvas-wrap {
+  position: relative; width: 100%; border-radius: 8px; overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #172544 0%, #090f1e 75%);
+  border: 1px solid var(--border);
+}
+canvas { display: block; width: 100%; height: auto; }
+
+.bars { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.bar-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 700; }
+.bar-track { height: 11px; background: #0a1020; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.bar-fill { height: 100%; transition: width 0.08s linear; }
+.bar-fill.hp { background: linear-gradient(90deg, #16a34a, #4ade80); }
+.bar-fill.sh { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+
+.status-strip {
+  display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px;
+  padding: 6px; border-radius: 8px; background: #0a1020; border: 1px solid var(--border);
+}
+.status-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 8px; border-radius: 7px; background: var(--panel-2);
+  border: 1px solid var(--border); font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.status-chip .stk {
+  padding: 1px 5px; border-radius: 4px; background: rgba(255,255,255,0.12); font-family: ui-monospace, monospace;
+}
+.status-chip .rem { color: var(--muted); font-family: ui-monospace, monospace; font-size: 10px; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.stat-box {
+  background: #0b1222; border: 1px solid var(--border); border-radius: 8px;
+  padding: 7px 6px; text-align: center; min-width: 0;
+}
+.stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+.stat-val { font-size: 15px; font-weight: 800; font-family: ui-monospace, monospace; margin-top: 2px; }
+.stat-delta { font-size: 10px; font-family: ui-monospace, monospace; color: var(--muted); }
+.stat-delta.pos { color: var(--green); }
+.stat-delta.neg { color: var(--red); }
+
+.skill-bar {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 7px;
+}
+.skill-btn {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: #0d162a; color: var(--text); cursor: pointer; text-align: left; width: 100%;
+}
+.skill-btn:hover:not(:disabled) { border-color: var(--accent); background: #142240; }
+.skill-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.skill-btn .key {
+  position: absolute; top: 5px; right: 7px; font-size: 10px; font-weight: 800;
+  color: var(--muted); font-family: ui-monospace, monospace;
+}
+.skill-btn .sname { font-weight: 700; font-size: 12px; padding-right: 18px; }
+.skill-btn .smeta { font-size: 10px; color: var(--muted); font-family: ui-monospace, monospace; }
+
+.log-box {
+  max-height: 150px; overflow-y: auto; font-family: ui-monospace, monospace; font-size: 11px;
+  background: #090f1d; border: 1px solid var(--border); border-radius: 8px; padding: 8px;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.log-rx { color: #fde047; font-weight: 700; }
+.log-dmg { color: #fb7185; }
+.log-heal { color: #4ade80; }
+.log-blk { color: #94a3b8; }
+
+.export-pre {
+  width: 100%; min-width: 0; height: 190px; resize: vertical;
+  background: #070c18; color: #cbd5e1; border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+}
+.audit-item {
+  padding: 6px 8px; border-radius: 6px; font-size: 11px; border: 1px solid var(--border); margin-bottom: 5px;
+}
+.audit-item.Error { border-color: rgba(244,63,94,0.5); background: rgba(244,63,94,0.1); color: #fecdd3; }
+.audit-item.Warning { border-color: rgba(250,204,21,0.5); background: rgba(250,204,21,0.08); color: #fef08a; }
+.audit-item.Info { border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.08); color: #bae6fd; }
+
+.lite-banner {
+  padding: 10px 12px; border-radius: 8px;
+  background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(234,88,12,0.15));
+  border: 1px solid rgba(251,191,36,0.45);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+
+.hidden { display: none !important; }
+
+@media (max-width: 1040px) {
+  .layout { grid-template-columns: 1fr; }
+  .stage-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .layout { padding: 8px; gap: 8px; }
+  .topbar { padding: 8px 10px; }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field-grid { grid-template-columns: 1fr; }
+  .skill-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">FX</div>
+    <div>
+      <div class="brand-title">StatusFX Lite <span class="badge lite">LITE DEMO</span></div>
+      <div class="brand-sub">Deterministic 60Hz Buff/Debuff Stack, Cooldown &amp; Elemental Reaction Engine</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="btnPause">⏸ Pause</button>
+    <button class="btn" id="btnSpeed">1x</button>
+    <button class="btn" id="btnStep30">+30t</button>
+    <button class="btn danger" id="btnCleanse">✨ Cleanse (C)</button>
+    <button class="btn" id="btnReset">↺ Reset (R)</button>
+    <a class="btn upgrade" href="https://wuyoung.gumroad.com/l/statusfx-pro" target="_blank" rel="noopener">Upgrade to Pro ($7.99)</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Genre Presets</span>
+        <span class="badge">3/6 Lite</span>
+      </div>
+      <div class="preset-list" id="presetList"></div>
+    </div>
+
+    <div class="card">
+      <div class="tabs" style="margin-bottom:10px;">
+        <button class="tab active" data-tab="inspector">Inspector</button>
+        <button class="tab" data-tab="audit">Audit</button>
+        <button class="tab" data-tab="export">Export</button>
+      </div>
+
+      <div id="tabInspector">
+        <div class="card-head"><span class="card-title">Statuses</span></div>
+        <div class="item-list" id="statusList" style="margin-bottom:10px;"></div>
+        <div id="statusEditor"></div>
+        <div class="card-head" style="margin-top:12px;"><span class="card-title">Elemental Reactions</span></div>
+        <div id="reactionList"></div>
+      </div>
+
+      <div id="tabAudit" class="hidden">
+        <div class="card-head">
+          <span class="card-title">StatusAuditor</span>
+          <span class="badge ok" id="auditBadge">0 Issues</span>
+        </div>
+        <div id="auditList"></div>
+      </div>
+
+      <div id="tabExport" class="hidden">
+        <div class="card-head">
+          <span class="card-title">Deterministic Export</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn sm primary" data-expfmt="json">JSON</button>
+            <button class="btn sm" data-expfmt="csv">CSV</button>
+            <button class="btn sm" data-expfmt="csharp">Unity C#</button>
+          </div>
+        </div>
+        <textarea class="export-pre" id="exportText" readonly></textarea>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+          <button class="btn primary sm" id="btnCopyExport">Unlock Copy (Pro)</button>
+          <button class="btn sm" id="btnDownloadExport">Unlock Download (Pro)</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="lite-banner"><div><strong>StatusFX Lite</strong> — 3 of 6 genre presets unlocked. Get all 6 presets, full status editing, full JSON/CSV/Unity C# export &amp; Unity C# Runtime + Editor package in Pro.</div><a class="btn upgrade sm" href="https://wuyoung.gumroad.com/l/statusfx-pro" target="_blank" rel="noopener">Get StatusFX Pro ($7.99)</a></div>
+    <div class="stage-grid">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Interactive Combat Dummy</span>
+          <span style="font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);" id="tickText">Tick 0 (0.0s)</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="dummyCanvas" width="420" height="236"></canvas>
+        </div>
+        <div class="bars">
+          <div class="bar-row"><span>HP</span><span id="hpText">1000 / 1000</span></div>
+          <div class="bar-track"><div class="bar-fill hp" id="hpBar" style="width:100%"></div></div>
+          <div class="bar-row"><span>Shield</span><span id="shText">0.0</span></div>
+          <div class="bar-track"><div class="bar-fill sh" id="shBar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">HP / Shield / DPS &amp; Effect Timeline</span>
+          <span class="badge">360t Window</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="timelineCanvas" width="440" height="218"></canvas>
+        </div>
+        <div class="card-head" style="margin-top:10px;margin-bottom:6px;">
+          <span class="card-title">Combat Event Log</span>
+        </div>
+        <div class="log-box" id="combatLog"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Active Status Timers &amp; Stacks</span>
+        <span style="font-size:11px;color:var(--muted);">Click any badge to dispel</span>
+      </div>
+      <div class="status-strip" id="statusStrip"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Aggregated Stat Modifiers</span>
+        <span style="font-size:11px;color:var(--muted);">Additive → Multiplicative → Override</span>
+      </div>
+      <div class="stat-grid" id="statGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Abilities &amp; Cooldown Charges</span>
+        <span style="font-size:11px;color:var(--muted);">Hotkeys: 1–6 Cast · C Cleanse · R Reset · Space Pause</span>
+      </div>
+      <div class="skill-bar" id="skillBar"></div>
+    </div>
+  </main>
+</div>
+
+<script>window.__STATUSFX_LITE__ = true;</script>
+<script>
+// StatusFX Pro v1.0 — Deterministic 60Hz Status Effects & Elemental Reaction Engine (JS Parity Port)
+(function (global) {
+  'use strict';
+
+  const MAX_REACTION_CHAIN_DEPTH = 4;
+
+  function round4(v) {
+    // Match C# Math.Round(v, 4, MidpointRounding.AwayFromZero)
+    const sign = v < 0 ? -1 : 1;
+    return (sign * Math.floor(Math.abs(v) * 10000 + 0.5 + 1e-12)) / 10000;
+  }
+
+  function clamp(v, min, max) {
+    return v < min ? min : (v > max ? max : v);
+  }
+
+  function numStr(v) {
+    const r = round4(v);
+    if (Object.is(r, -0) || r === 0) return '0';
+    return String(Number(r.toFixed(4)));
+  }
+
+  function cloneDb(db) {
+    return JSON.parse(JSON.stringify(db));
+  }
+
+  function hasTag(def, tag) {
+    if (!tag || !def || !def.tags) return false;
+    const t = tag.toLowerCase();
+    for (let i = 0; i < def.tags.length; i++) {
+      if ((def.tags[i] || '').toLowerCase() === t) return true;
+    }
+    return false;
+  }
+
+  function blocksTag(def, tag) {
+    if (!tag || !def || !def.blocksTags) return false;
+    const t = tag.toLowerCase();
+    for (let i = 0; i < def.blocksTags.length; i++) {
+      if ((def.blocksTags[i] || '').toLowerCase() === t) return true;
+    }
+    return false;
+  }
+
+  class CooldownTracker {
+    constructor(defs) {
+      this._defs = new Map();
+      this._order = [];
+      this._states = new Map();
+      this.load(defs);
+    }
+
+    load(defs) {
+      this._defs.clear();
+      this._order = [];
+      this._states.clear();
+      if (!defs) return;
+      for (let i = 0; i < defs.length; i++) {
+        const raw = defs[i];
+        if (!raw || !raw.id || this._defs.has(raw.id)) continue;
+        const def = Object.assign({}, raw);
+        def.maxCharges = Math.max(1, def.maxCharges | 0);
+        this._defs.set(def.id, def);
+        this._order.push(def.id);
+        this._states.set(def.id, {
+          cooldownId: def.id,
+          charges: def.maxCharges,
+          maxCharges: def.maxCharges,
+          cooldownRemainingTicks: 0,
+          rechargeRemainingTicks: 0
+        });
+      }
+    }
+
+    reset() {
+      for (let i = 0; i < this._order.length; i++) {
+        const id = this._order[i];
+        const def = this._defs.get(id);
+        const st = this._states.get(id);
+        st.charges = def.maxCharges;
+        st.maxCharges = def.maxCharges;
+        st.cooldownRemainingTicks = 0;
+        st.rechargeRemainingTicks = 0;
+      }
+    }
+
+    canUse(id) {
+      const st = this._states.get(id);
+      return !!st && st.charges > 0 && st.cooldownRemainingTicks <= 0;
+    }
+
+    tryUse(id) {
+      const st = this._states.get(id);
+      if (!st || st.charges <= 0 || st.cooldownRemainingTicks > 0) return false;
+      const def = this._defs.get(id);
+      st.charges -= 1;
+      st.cooldownRemainingTicks = Math.max(0, def.cooldownTicks | 0);
+      if (st.charges < st.maxCharges && st.rechargeRemainingTicks <= 0) {
+        st.rechargeRemainingTicks = Math.max(1, def.rechargeTicks > 0 ? def.rechargeTicks : def.cooldownTicks);
+      }
+      return true;
+    }
+
+    step(ticks = 1) {
+      if (ticks <= 0) return;
+      for (let t = 0; t < ticks; t++) {
+        for (let i = 0; i < this._order.length; i++) {
+          const id = this._order[i];
+          const def = this._defs.get(id);
+          const st = this._states.get(id);
+          if (st.cooldownRemainingTicks > 0) st.cooldownRemainingTicks -= 1;
+          if (st.charges < st.maxCharges) {
+            if (st.rechargeRemainingTicks > 0) st.rechargeRemainingTicks -= 1;
+            if (st.rechargeRemainingTicks <= 0) {
+              st.charges += 1;
+              if (st.charges < st.maxCharges) {
+                st.rechargeRemainingTicks = Math.max(1, def.rechargeTicks > 0 ? def.rechargeTicks : def.cooldownTicks);
+              } else {
+                st.rechargeRemainingTicks = 0;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    getDefinition(id) {
+      const d = this._defs.get(id);
+      return d ? Object.assign({}, d) : null;
+    }
+
+    getAllStates() {
+      return this._order.map(id => Object.assign({}, this._states.get(id)));
+    }
+  }
+
+  class StatusRunner {
+    constructor(db) {
+      this.baseStats = { moveSpeed: 100, attackPower: 100, armor: 50, attackSpeed: 1.0, critChance: 0.10 };
+      this._statusMap = new Map();
+      this._active = [];
+      this._reactionIcd = new Map();
+      this._cooldowns = new CooldownTracker();
+      this._pendingTicks = [];
+      this._pendingReactions = [];
+      this._pendingLifecycle = [];
+      this.loadDatabase(db);
+    }
+
+    loadDatabase(db) {
+      this._db = db ? cloneDb(db) : { presetName: 'Custom', tickRate: 60, baseMaxHp: 1000, statuses: [], reactions: [], cooldowns: [] };
+      this._statusMap.clear();
+      for (let i = 0; i < (this._db.statuses || []).length; i++) {
+        const s = this._db.statuses[i];
+        if (s && s.id && !this._statusMap.has(s.id)) this._statusMap.set(s.id, s);
+      }
+      this._cooldowns.load(this._db.cooldowns);
+      this.reset();
+    }
+
+    reset() {
+      this._tick = 0;
+      this._nextInstanceId = 1;
+      this._maxHp = (this._db && this._db.baseMaxHp > 0) ? this._db.baseMaxHp : 1000;
+      this._currentHp = this._maxHp;
+      this._active = [];
+      this._reactionIcd.clear();
+      this._pendingTicks = [];
+      this._pendingReactions = [];
+      this._pendingLifecycle = [];
+      this._pendingDamage = 0;
+      this._pendingHeal = 0;
+      this._pendingShieldAbsorbed = 0;
+      this._cooldowns.reset();
+    }
+
+    setHp(hp) {
+      this._currentHp = clamp(hp, 0, this._maxHp);
+    }
+
+    applyStatus(statusId, sourceId = 'player', stacks = 1) {
+      return this._applyStatusInternal(statusId, sourceId, stacks, 0);
+    }
+
+    _applyStatusInternal(statusId, sourceId, stacks, chainDepth) {
+      if (!statusId || !this._statusMap.has(statusId)) return false;
+      const def = this._statusMap.get(statusId);
+      const addStacks = Math.max(1, stacks | 0);
+      const maxStacks = Math.max(1, def.maxStacks | 0);
+
+      // Tag immunity check
+      if (def.tags && def.tags.length > 0) {
+        for (let i = 0; i < this._active.length; i++) {
+          const activeDef = this._statusMap.get(this._active[i].statusId);
+          if (!activeDef) continue;
+          for (let t = 0; t < def.tags.length; t++) {
+            if (blocksTag(activeDef, def.tags[t])) {
+              this._pendingLifecycle.push({
+                tick: this._tick, kind: 'Blocked', statusId: def.id, instanceId: 0,
+                stacks: addStacks, detail: 'Blocked by ' + activeDef.id + ' (' + def.tags[t] + ')'
+              });
+              return false;
+            }
+          }
+        }
+      }
+
+      // Reactions
+      let triggerConsumed = false;
+      if (this._db.reactions && this._db.reactions.length > 0 && def.tags && def.tags.length > 0) {
+        for (let r = 0; r < this._db.reactions.length; r++) {
+          const rule = this._db.reactions[r];
+          if (!rule || !rule.triggerTag || !rule.existingTag) continue;
+          if (!hasTag(def, rule.triggerTag)) continue;
+          if ((this._reactionIcd.get(rule.id) || 0) > 0) continue;
+
+          const existingIdx = this._findFirstActiveIndexWithTag(rule.existingTag);
+          if (existingIdx < 0) continue;
+
+          const existingInst = this._active[existingIdx];
+          const existingStatusId = existingInst.statusId;
+
+          if (rule.internalCooldownTicks > 0) this._reactionIcd.set(rule.id, rule.internalCooldownTicks);
+
+          let absorbed = 0;
+          if (rule.burstDamage > 0) absorbed = this._applyDamage(rule.burstDamage);
+          if (rule.burstHeal > 0) this._applyHeal(rule.burstHeal);
+
+          if (rule.consumeExisting) {
+            this._active.splice(existingIdx, 1);
+            this._pendingLifecycle.push({
+              tick: this._tick, kind: 'Consumed', statusId: existingInst.statusId,
+              instanceId: existingInst.instanceId, stacks: existingInst.stacks,
+              detail: 'Consumed by reaction ' + rule.id
+            });
+          }
+
+          if (rule.consumeTrigger) {
+            triggerConsumed = true;
+            this._pendingLifecycle.push({
+              tick: this._tick, kind: 'Consumed', statusId: def.id,
+              instanceId: 0, stacks: addStacks,
+              detail: 'Trigger consumed by reaction ' + rule.id
+            });
+          }
+
+          let spawnedId = '';
+          if (rule.resultStatusId && chainDepth < MAX_REACTION_CHAIN_DEPTH) {
+            spawnedId = rule.resultStatusId;
+          }
+
+          this._pendingReactions.push({
+            tick: this._tick, ruleId: rule.id, ruleName: rule.name,
+            triggerStatusId: def.id, existingStatusId,
+            burstDamage: rule.burstDamage, burstHeal: rule.burstHeal,
+            shieldAbsorbed: absorbed, spawnedStatusId: spawnedId,
+            chainDepth: chainDepth + 1
+          });
+
+          if (spawnedId) {
+            this._applyStatusInternal(spawnedId, sourceId, Math.max(1, rule.resultStacks | 0), chainDepth + 1);
+          }
+
+          if (triggerConsumed) return true;
+        }
+      }
+
+      // Instant status
+      if (def.durationTicks <= 0) {
+        if (def.tickMagnitude > 0) {
+          const amt = def.scaleTickWithStacks ? def.tickMagnitude * Math.min(maxStacks, addStacks) : def.tickMagnitude;
+          let absorbed = 0, hpDelta = 0;
+          if (def.tickIsHeal) {
+            hpDelta = this._applyHeal(amt);
+          } else {
+            const prevHp = this._currentHp;
+            absorbed = this._applyDamage(amt);
+            hpDelta = this._currentHp - prevHp;
+          }
+          this._pendingTicks.push({
+            tick: this._tick, statusId: def.id, instanceId: 0, amount: amt,
+            isHeal: !!def.tickIsHeal, shieldAbsorbed: absorbed, hpDelta, stacks: Math.min(maxStacks, addStacks)
+          });
+        }
+        this._pendingLifecycle.push({
+          tick: this._tick, kind: 'Applied', statusId: def.id, instanceId: 0,
+          stacks: Math.min(maxStacks, addStacks), detail: 'Instant'
+        });
+        return true;
+      }
+
+      const existingSameIdx = this._findFirstActiveIndexById(def.id);
+      if (existingSameIdx >= 0 && def.stacking !== 'IndependentInstances') {
+        const inst = this._active[existingSameIdx];
+        if (def.stacking === 'RefreshDuration') {
+          inst.stacks = Math.min(maxStacks, inst.stacks + addStacks);
+          inst.remainingTicks = def.durationTicks;
+          inst.totalDurationTicks = def.durationTicks;
+          if (def.shieldAmount > 0) inst.remainingShield = def.shieldAmount * inst.stacks;
+          this._pendingLifecycle.push({ tick: this._tick, kind: 'Refreshed', statusId: def.id, instanceId: inst.instanceId, stacks: inst.stacks, detail: 'RefreshDuration' });
+          return true;
+        }
+        if (def.stacking === 'ExtendDuration') {
+          inst.stacks = Math.min(maxStacks, inst.stacks + addStacks);
+          const capTicks = def.durationTicks * maxStacks;
+          inst.remainingTicks = Math.min(capTicks, inst.remainingTicks + def.durationTicks);
+          inst.totalDurationTicks = Math.max(inst.totalDurationTicks, inst.remainingTicks);
+          if (def.shieldAmount > 0) inst.remainingShield = Math.min(def.shieldAmount * maxStacks, inst.remainingShield + def.shieldAmount * addStacks);
+          this._pendingLifecycle.push({ tick: this._tick, kind: 'Stacked', statusId: def.id, instanceId: inst.instanceId, stacks: inst.stacks, detail: 'ExtendDuration' });
+          return true;
+        }
+        if (def.stacking === 'StackIntensity') {
+          inst.stacks = Math.min(maxStacks, inst.stacks + addStacks);
+          if (def.shieldAmount > 0) inst.remainingShield = Math.min(def.shieldAmount * maxStacks, inst.remainingShield + def.shieldAmount * addStacks);
+          this._pendingLifecycle.push({ tick: this._tick, kind: 'Stacked', statusId: def.id, instanceId: inst.instanceId, stacks: inst.stacks, detail: 'StackIntensity' });
+          return true;
+        }
+        if (def.stacking === 'HighestWins') {
+          const clampedIncoming = Math.min(maxStacks, addStacks);
+          const incomingPower = clampedIncoming * Math.max(1, def.priority || 1);
+          const currentPower = inst.stacks * Math.max(1, def.priority || 1);
+          if (incomingPower > currentPower || (incomingPower === currentPower && def.durationTicks > inst.remainingTicks)) {
+            inst.stacks = clampedIncoming;
+            inst.remainingTicks = def.durationTicks;
+            inst.totalDurationTicks = def.durationTicks;
+            inst.sourceId = sourceId || '';
+            if (def.shieldAmount > 0) inst.remainingShield = Math.max(inst.remainingShield, def.shieldAmount * inst.stacks);
+            this._pendingLifecycle.push({ tick: this._tick, kind: 'Refreshed', statusId: def.id, instanceId: inst.instanceId, stacks: inst.stacks, detail: 'HighestWins' });
+            return true;
+          }
+          return false;
+        }
+        if (def.stacking === 'Replace') {
+          this.removeStatus(def.id);
+        }
+      }
+
+      if (def.stacking === 'IndependentInstances') {
+        let count = 0, lowestIdx = -1, lowestRem = Infinity;
+        for (let i = 0; i < this._active.length; i++) {
+          if (this._active[i].statusId === def.id) {
+            count++;
+            if (this._active[i].remainingTicks < lowestRem) {
+              lowestRem = this._active[i].remainingTicks;
+              lowestIdx = i;
+            }
+          }
+        }
+        if (count >= maxStacks && lowestIdx >= 0) {
+          const evicted = this._active.splice(lowestIdx, 1)[0];
+          this._pendingLifecycle.push({ tick: this._tick, kind: 'Removed', statusId: evicted.statusId, instanceId: evicted.instanceId, stacks: evicted.stacks, detail: 'Evicted oldest independent instance' });
+        }
+      }
+
+      const finalStacks = Math.min(maxStacks, addStacks);
+      const created = {
+        instanceId: this._nextInstanceId++,
+        statusId: def.id,
+        sourceId: sourceId || '',
+        stacks: finalStacks,
+        remainingTicks: def.durationTicks,
+        totalDurationTicks: def.durationTicks,
+        nextTickCountdown: def.tickIntervalTicks > 0 ? def.tickIntervalTicks : 0,
+        remainingShield: def.shieldAmount > 0 ? def.shieldAmount * finalStacks : 0,
+        appliedAtTick: this._tick
+      };
+      this._active.push(created);
+      this._pendingLifecycle.push({ tick: this._tick, kind: 'Applied', statusId: def.id, instanceId: created.instanceId, stacks: created.stacks, detail: def.stacking });
+      return true;
+    }
+
+    cleanseByTag(tag, maxCount = 999) {
+      if (!tag || maxCount <= 0) return 0;
+      let removed = 0;
+      for (let i = this._active.length - 1; i >= 0 && removed < maxCount; i--) {
+        const inst = this._active[i];
+        const def = this._statusMap.get(inst.statusId);
+        if (def && hasTag(def, tag)) {
+          this._active.splice(i, 1);
+          removed++;
+          this._pendingLifecycle.push({ tick: this._tick, kind: 'Cleansed', statusId: inst.statusId, instanceId: inst.instanceId, stacks: inst.stacks, detail: 'Tag:' + tag });
+        }
+      }
+      return removed;
+    }
+
+    dispelByCategory(category, maxCount = 999) {
+      if (maxCount <= 0) return 0;
+      let removed = 0;
+      for (let i = this._active.length - 1; i >= 0 && removed < maxCount; i--) {
+        const inst = this._active[i];
+        const def = this._statusMap.get(inst.statusId);
+        if (def && def.category === category) {
+          this._active.splice(i, 1);
+          removed++;
+          this._pendingLifecycle.push({ tick: this._tick, kind: 'Dispelled', statusId: inst.statusId, instanceId: inst.instanceId, stacks: inst.stacks, detail: 'Category:' + category });
+        }
+      }
+      return removed;
+    }
+
+    removeStatus(statusId) {
+      if (!statusId) return 0;
+      let removed = 0;
+      for (let i = this._active.length - 1; i >= 0; i--) {
+        if (this._active[i].statusId === statusId) {
+          const inst = this._active.splice(i, 1)[0];
+          removed++;
+          this._pendingLifecycle.push({ tick: this._tick, kind: 'Removed', statusId: inst.statusId, instanceId: inst.instanceId, stacks: inst.stacks, detail: 'RemoveStatus' });
+        }
+      }
+      return removed;
+    }
+
+    useAbility(cooldownId, sourceId = 'player') {
+      if (!this._cooldowns.tryUse(cooldownId)) return false;
+      const def = this._cooldowns.getDefinition(cooldownId);
+      if (def && def.linkedStatusId) {
+        this.applyStatus(def.linkedStatusId, sourceId, 1);
+      }
+      return true;
+    }
+
+    step(ticks = 1) {
+      const steps = Math.max(0, ticks | 0);
+      let stepDamage = this._pendingDamage;
+      let stepHeal = this._pendingHeal;
+      let stepAbsorbed = this._pendingShieldAbsorbed;
+      this._pendingDamage = 0;
+      this._pendingHeal = 0;
+      this._pendingShieldAbsorbed = 0;
+
+      const tickEvents = this._pendingTicks.slice();
+      const reactionEvents = this._pendingReactions.slice();
+      const lifecycleEvents = this._pendingLifecycle.slice();
+      this._pendingTicks = [];
+      this._pendingReactions = [];
+      this._pendingLifecycle = [];
+
+      for (let s = 0; s < steps; s++) {
+        this._tick += 1;
+        this._cooldowns.step(1);
+
+        if (this._reactionIcd.size > 0) {
+          for (const [rk, val] of Array.from(this._reactionIcd.entries())) {
+            const rem = val - 1;
+            if (rem <= 0) this._reactionIcd.delete(rk);
+            else this._reactionIcd.set(rk, rem);
+          }
+        }
+
+        for (let i = 0; i < this._active.length; i++) {
+          const inst = this._active[i];
+          const def = this._statusMap.get(inst.statusId);
+          if (!def) continue;
+
+          if (def.tickIntervalTicks > 0) {
+            inst.nextTickCountdown -= 1;
+            if (inst.nextTickCountdown <= 0) {
+              inst.nextTickCountdown = def.tickIntervalTicks;
+              if (def.tickMagnitude > 0) {
+                const amt = def.scaleTickWithStacks ? def.tickMagnitude * inst.stacks : def.tickMagnitude;
+                let absorbed = 0, hpDelta = 0;
+                if (def.tickIsHeal) {
+                  hpDelta = this._applyHealCore(amt);
+                  stepHeal += amt;
+                } else {
+                  const prevHp = this._currentHp;
+                  absorbed = this._applyDamageCore(amt);
+                  hpDelta = this._currentHp - prevHp;
+                  stepDamage += amt;
+                  stepAbsorbed += absorbed;
+                }
+                tickEvents.push({
+                  tick: this._tick, statusId: inst.statusId, instanceId: inst.instanceId,
+                  amount: amt, isHeal: !!def.tickIsHeal, shieldAbsorbed: absorbed, hpDelta, stacks: inst.stacks
+                });
+              }
+            }
+          }
+          inst.remainingTicks -= 1;
+        }
+
+        for (let i = this._active.length - 1; i >= 0; i--) {
+          const inst = this._active[i];
+          let expired = inst.remainingTicks <= 0;
+          if (!expired) {
+            const def = this._statusMap.get(inst.statusId);
+            if (def) {
+              const isPureShield = def.category === 'Shield' && def.shieldAmount > 0 && def.tickIntervalTicks <= 0 &&
+                (!def.modifiers || def.modifiers.length === 0) && (!def.blocksTags || def.blocksTags.length === 0);
+              if (isPureShield && inst.remainingShield <= 0) expired = true;
+            }
+          }
+          if (expired) {
+            this._active.splice(i, 1);
+            lifecycleEvents.push({
+              tick: this._tick, kind: 'Expired', statusId: inst.statusId,
+              instanceId: inst.instanceId, stacks: inst.stacks,
+              detail: inst.remainingTicks <= 0 ? 'DurationEnded' : 'ShieldDepleted'
+            });
+          }
+        }
+      }
+
+      return {
+        tick: this._tick,
+        currentHp: round4(this._currentHp),
+        maxHp: round4(this._maxHp),
+        currentShield: round4(this._computeTotalShield()),
+        totalDamageThisStep: round4(stepDamage),
+        totalHealThisStep: round4(stepHeal),
+        shieldAbsorbedThisStep: round4(stepAbsorbed),
+        stats: this.computeStats(),
+        activeStatuses: this._active.map(a => Object.assign({}, a)),
+        cooldowns: this._cooldowns.getAllStates(),
+        tickEvents,
+        reactionEvents,
+        lifecycleEvents
+      };
+    }
+
+    computeStats() {
+      const add = [0, 0, 0, 0, 0];
+      const mul = [0, 0, 0, 0, 0];
+      const hasOv = [false, false, false, false, false];
+      const ovVal = [0, 0, 0, 0, 0];
+      const ovPrio = [0, 0, 0, 0, 0];
+      const idxMap = { MoveSpeed: 0, AttackPower: 1, Armor: 2, AttackSpeed: 3, CritChance: 4 };
+
+      for (let i = 0; i < this._active.length; i++) {
+        const inst = this._active[i];
+        const def = this._statusMap.get(inst.statusId);
+        if (!def || !def.modifiers) continue;
+        for (let m = 0; m < def.modifiers.length; m++) {
+          const mod = def.modifiers[m];
+          if (!mod) continue;
+          const idx = idxMap[mod.stat];
+          if (idx === undefined) continue;
+          const v = mod.scaleWithStacks ? mod.value * inst.stacks : mod.value;
+          if (mod.op === 'Additive') add[idx] += v;
+          else if (mod.op === 'Multiplicative') mul[idx] += v;
+          else if (mod.op === 'Override') {
+            const p = def.priority || 1;
+            if (!hasOv[idx] || p >= ovPrio[idx]) {
+              hasOv[idx] = true;
+              ovVal[idx] = mod.value;
+              ovPrio[idx] = p;
+            }
+          }
+        }
+      }
+
+      const calc = (idx, baseVal, minVal, maxVal) => {
+        if (hasOv[idx]) return round4(ovVal[idx]);
+        const mult = Math.max(0.05, 1.0 + mul[idx]);
+        return round4(clamp((baseVal + add[idx]) * mult, minVal, maxVal));
+      };
+
+      return {
+        moveSpeed: calc(0, this.baseStats.moveSpeed, 0, 10000),
+        attackPower: calc(1, this.baseStats.attackPower, 0, 100000),
+        armor: calc(2, this.baseStats.armor, -100, 10000),
+        attackSpeed: calc(3, this.baseStats.attackSpeed, 0.1, 20),
+        critChance: calc(4, this.baseStats.critChance, 0, 1)
+      };
+    }
+
+    _applyDamage(amt) {
+      if (amt <= 0) return 0;
+      const absorbed = this._applyDamageCore(amt);
+      this._pendingDamage += amt;
+      this._pendingShieldAbsorbed += absorbed;
+      return absorbed;
+    }
+
+    _applyDamageCore(amt) {
+      if (amt <= 0) return 0;
+      let rem = amt, absorbed = 0;
+      for (let i = 0; i < this._active.length && rem > 0; i++) {
+        if (this._active[i].remainingShield > 0) {
+          const take = Math.min(this._active[i].remainingShield, rem);
+          this._active[i].remainingShield = round4(this._active[i].remainingShield - take);
+          rem -= take;
+          absorbed += take;
+        }
+      }
+      if (rem > 0) this._currentHp = clamp(this._currentHp - rem, 0, this._maxHp);
+      return round4(absorbed);
+    }
+
+    _applyHeal(amt) {
+      if (amt <= 0) return 0;
+      const delta = this._applyHealCore(amt);
+      this._pendingHeal += amt;
+      return delta;
+    }
+
+    _applyHealCore(amt) {
+      if (amt <= 0) return 0;
+      const prev = this._currentHp;
+      this._currentHp = clamp(this._currentHp + amt, 0, this._maxHp);
+      return round4(this._currentHp - prev);
+    }
+
+    _computeTotalShield() {
+      let sum = 0;
+      for (let i = 0; i < this._active.length; i++) sum += Math.max(0, this._active[i].remainingShield || 0);
+      return sum;
+    }
+
+    _findFirstActiveIndexById(id) {
+      for (let i = 0; i < this._active.length; i++) if (this._active[i].statusId === id) return i;
+      return -1;
+    }
+
+    _findFirstActiveIndexWithTag(tag) {
+      for (let i = 0; i < this._active.length; i++) {
+        const def = this._statusMap.get(this._active[i].statusId);
+        if (def && hasTag(def, tag)) return i;
+      }
+      return -1;
+    }
+  }
+
+  function auditDatabase(db) {
+    const findings = [];
+    if (!db) return [{ severity: 'Error', code: 'DB_NULL', targetId: '', message: 'StatusDatabase is null.' }];
+    if (!(db.tickRate > 0)) findings.push({ severity: 'Error', code: 'INVALID_TICK_RATE', targetId: db.presetName || '', message: 'TickRate must be greater than 0.' });
+    if (!(db.baseMaxHp > 0)) findings.push({ severity: 'Error', code: 'INVALID_MAX_HP', targetId: db.presetName || '', message: 'BaseMaxHp must be greater than 0.' });
+
+    const statusIds = new Set();
+    const statusMap = new Map();
+    for (let i = 0; i < (db.statuses || []).length; i++) {
+      const s = db.statuses[i];
+      if (!s) continue;
+      if (!s.id || !s.id.trim()) findings.push({ severity: 'Error', code: 'EMPTY_STATUS_ID', targetId: s.name || ('#' + i), message: 'Status definition has an empty Id.' });
+      else if (statusIds.has(s.id)) findings.push({ severity: 'Error', code: 'DUPLICATE_STATUS_ID', targetId: s.id, message: "Duplicate status Id '" + s.id + "'." });
+      else { statusIds.add(s.id); statusMap.set(s.id, s); }
+
+      if ((s.maxStacks | 0) < 1) findings.push({ severity: 'Error', code: 'INVALID_MAX_STACKS', targetId: s.id, message: "Status '" + s.id + "' has MaxStacks < 1." });
+      if (s.durationTicks < 0) findings.push({ severity: 'Error', code: 'NEGATIVE_DURATION', targetId: s.id, message: "Status '" + s.id + "' has negative DurationTicks." });
+      else if (s.durationTicks === 0 && (s.tickIntervalTicks > 0 || (s.modifiers && s.modifiers.length > 0)))
+        findings.push({ severity: 'Warning', code: 'ZERO_DURATION_TIMED', targetId: s.id, message: "Status '" + s.id + "' has DurationTicks = 0 but defines periodic ticks or stat modifiers." });
+
+      if (s.tickMagnitude !== 0 && s.tickIntervalTicks <= 0 && s.durationTicks > 0)
+        findings.push({ severity: 'Warning', code: 'MAGNITUDE_WITHOUT_INTERVAL', targetId: s.id, message: "Status '" + s.id + "' has TickMagnitude != 0 with TickIntervalTicks <= 0." });
+      if (s.tickIntervalTicks > 0 && s.tickMagnitude === 0)
+        findings.push({ severity: 'Info', code: 'INTERVAL_WITHOUT_MAGNITUDE', targetId: s.id, message: "Status '" + s.id + "' has TickIntervalTicks > 0 but TickMagnitude is 0." });
+
+      for (const mod of (s.modifiers || [])) {
+        if (mod && mod.op === 'Multiplicative' && mod.scaleWithStacks && Math.abs(mod.value) * Math.max(1, s.maxStacks) >= 2.0) {
+          findings.push({ severity: 'Warning', code: 'EXTREME_MULTIPLICATIVE_STACK', targetId: s.id, message: "Status '" + s.id + "' has high multiplicative stacking on " + mod.stat + "." });
+        }
+      }
+      for (const t of (s.tags || [])) {
+        if (blocksTag(s, t)) findings.push({ severity: 'Warning', code: 'SELF_BLOCKING_TAG', targetId: s.id, message: "Status '" + s.id + "' both carries and blocks tag '" + t + "'." });
+      }
+    }
+
+    const rxIds = new Set();
+    const adj = new Map();
+    for (let i = 0; i < (db.reactions || []).length; i++) {
+      const r = db.reactions[i];
+      if (!r) continue;
+      if (!r.id || !r.id.trim()) findings.push({ severity: 'Error', code: 'EMPTY_REACTION_ID', targetId: r.name || ('#' + i), message: 'Reaction rule has an empty Id.' });
+      else if (rxIds.has(r.id)) findings.push({ severity: 'Error', code: 'DUPLICATE_REACTION_ID', targetId: r.id, message: "Duplicate reaction Id '" + r.id + "'." });
+      else rxIds.add(r.id);
+
+      if (r.resultStatusId && !statusMap.has(r.resultStatusId))
+        findings.push({ severity: 'Error', code: 'MISSING_REACTION_RESULT', targetId: r.id, message: "Reaction '" + r.id + "' references missing ResultStatusId '" + r.resultStatusId + "'." });
+
+      if (r.triggerTag && r.resultStatusId && statusMap.has(r.resultStatusId)) {
+        const resDef = statusMap.get(r.resultStatusId);
+        const key = r.triggerTag.toLowerCase();
+        if (!adj.has(key)) adj.set(key, []);
+        for (const t of (resDef.tags || [])) if (t) adj.get(key).push(t.toLowerCase());
+      }
+    }
+    const visited = new Set(), inStack = new Set(), reported = new Set();
+    function dfs(tag) {
+      visited.add(tag); inStack.add(tag);
+      for (const next of (adj.get(tag) || [])) {
+        if (!visited.has(next)) dfs(next);
+        else if (inStack.has(next) && !reported.has(next)) {
+          reported.add(next);
+          findings.push({ severity: 'Warning', code: 'REACTION_CYCLE', targetId: next, message: "Potential elemental reaction cycle involving tag '" + next + "'." });
+        }
+      }
+      inStack.delete(tag);
+    }
+    for (const tag of adj.keys()) if (!visited.has(tag)) dfs(tag);
+
+    const cdIds = new Set();
+    for (let i = 0; i < (db.cooldowns || []).length; i++) {
+      const c = db.cooldowns[i];
+      if (!c) continue;
+      if (!c.id || !c.id.trim()) findings.push({ severity: 'Error', code: 'EMPTY_COOLDOWN_ID', targetId: c.name || ('#' + i), message: 'Cooldown definition has an empty Id.' });
+      else if (cdIds.has(c.id)) findings.push({ severity: 'Error', code: 'DUPLICATE_COOLDOWN_ID', targetId: c.id, message: "Duplicate cooldown Id '" + c.id + "'." });
+      else cdIds.add(c.id);
+
+      if ((c.maxCharges | 0) < 1) findings.push({ severity: 'Error', code: 'INVALID_MAX_CHARGES', targetId: c.id, message: "Cooldown '" + c.id + "' has MaxCharges < 1." });
+      if (c.cooldownTicks < 0) findings.push({ severity: 'Error', code: 'NEGATIVE_COOLDOWN', targetId: c.id, message: "Cooldown '" + c.id + "' has negative CooldownTicks." });
+      if (c.maxCharges > 1 && c.rechargeTicks <= 0) findings.push({ severity: 'Warning', code: 'ZERO_RECHARGE_MULTI_CHARGE', targetId: c.id, message: "Cooldown '" + c.id + "' has MaxCharges > 1 with RechargeTicks <= 0." });
+      if (c.linkedStatusId && !statusMap.has(c.linkedStatusId)) findings.push({ severity: 'Warning', code: 'MISSING_LINKED_STATUS', targetId: c.id, message: "Cooldown '" + c.id + "' links to missing status '" + c.linkedStatusId + "'." });
+    }
+    return findings;
+  }
+
+  function quote(s) {
+    return JSON.stringify(s == null ? '' : String(s));
+  }
+
+  function csvCell(s) {
+    if (!s) return '';
+    if (/[,"\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function strArrJson(arr) {
+    if (!arr || arr.length === 0) return '[]';
+    return '[' + arr.map(quote).join(', ') + ']';
+  }
+
+  function toJson(db) {
+    const lines = ['{'];
+    lines.push('  "presetName": ' + quote(db.presetName) + ',');
+    lines.push('  "tickRate": ' + (db.tickRate | 0) + ',');
+    lines.push('  "baseMaxHp": ' + numStr(db.baseMaxHp) + ',');
+    lines.push('  "statuses": [');
+    const sts = db.statuses || [];
+    for (let i = 0; i < sts.length; i++) {
+      const s = sts[i];
+      const mods = (s.modifiers || []).map(m =>
+        '{"stat": ' + quote(m.stat) + ', "op": ' + quote(m.op) + ', "value": ' + numStr(m.value) + ', "scaleWithStacks": ' + (m.scaleWithStacks ? 'true' : 'false') + '}'
+      ).join(', ');
+      lines.push('    {');
+      lines.push('      "id": ' + quote(s.id) + ',');
+      lines.push('      "name": ' + quote(s.name) + ',');
+      lines.push('      "category": ' + quote(s.category) + ',');
+      lines.push('      "colorHex": ' + quote(s.colorHex) + ',');
+      lines.push('      "tags": ' + strArrJson(s.tags) + ',');
+      lines.push('      "durationTicks": ' + (s.durationTicks | 0) + ',');
+      lines.push('      "maxStacks": ' + (s.maxStacks | 0) + ',');
+      lines.push('      "stacking": ' + quote(s.stacking) + ',');
+      lines.push('      "tickIntervalTicks": ' + (s.tickIntervalTicks | 0) + ',');
+      lines.push('      "tickMagnitude": ' + numStr(s.tickMagnitude) + ',');
+      lines.push('      "tickIsHeal": ' + (s.tickIsHeal ? 'true' : 'false') + ',');
+      lines.push('      "scaleTickWithStacks": ' + (s.scaleTickWithStacks ? 'true' : 'false') + ',');
+      lines.push('      "shieldAmount": ' + numStr(s.shieldAmount) + ',');
+      lines.push('      "modifiers": [' + mods + '],');
+      lines.push('      "blocksTags": ' + strArrJson(s.blocksTags) + ',');
+      lines.push('      "priority": ' + (s.priority | 0));
+      lines.push('    }' + (i < sts.length - 1 ? ',' : ''));
+    }
+    lines.push('  ],');
+    lines.push('  "reactions": [');
+    const rxs = db.reactions || [];
+    for (let i = 0; i < rxs.length; i++) {
+      const r = rxs[i];
+      lines.push('    {');
+      lines.push('      "id": ' + quote(r.id) + ',');
+      lines.push('      "name": ' + quote(r.name) + ',');
+      lines.push('      "triggerTag": ' + quote(r.triggerTag) + ',');
+      lines.push('      "existingTag": ' + quote(r.existingTag) + ',');
+      lines.push('      "consumeExisting": ' + (r.consumeExisting ? 'true' : 'false') + ',');
+      lines.push('      "consumeTrigger": ' + (r.consumeTrigger ? 'true' : 'false') + ',');
+      lines.push('      "burstDamage": ' + numStr(r.burstDamage) + ',');
+      lines.push('      "burstHeal": ' + numStr(r.burstHeal) + ',');
+      lines.push('      "resultStatusId": ' + quote(r.resultStatusId) + ',');
+      lines.push('      "resultStacks": ' + (r.resultStacks | 0) + ',');
+      lines.push('      "internalCooldownTicks": ' + (r.internalCooldownTicks | 0));
+      lines.push('    }' + (i < rxs.length - 1 ? ',' : ''));
+    }
+    lines.push('  ],');
+    lines.push('  "cooldowns": [');
+    const cds = db.cooldowns || [];
+    for (let i = 0; i < cds.length; i++) {
+      const c = cds[i];
+      lines.push('    {');
+      lines.push('      "id": ' + quote(c.id) + ',');
+      lines.push('      "name": ' + quote(c.name) + ',');
+      lines.push('      "linkedStatusId": ' + quote(c.linkedStatusId) + ',');
+      lines.push('      "cooldownTicks": ' + (c.cooldownTicks | 0) + ',');
+      lines.push('      "maxCharges": ' + (c.maxCharges | 0) + ',');
+      lines.push('      "rechargeTicks": ' + (c.rechargeTicks | 0));
+      lines.push('    }' + (i < cds.length - 1 ? ',' : ''));
+    }
+    lines.push('  ]');
+    lines.push('}');
+    return lines.join('\n');
+  }
+
+  function toCsv(db) {
+    let out = '# STATUSES\nId,Name,Category,Tags,DurationTicks,MaxStacks,Stacking,TickIntervalTicks,TickMagnitude,TickIsHeal,ShieldAmount,BlocksTags,Priority\n';
+    for (const s of (db.statuses || [])) {
+      out += [
+        csvCell(s.id), csvCell(s.name), s.category, csvCell((s.tags || []).join('|')),
+        s.durationTicks | 0, s.maxStacks | 0, s.stacking, s.tickIntervalTicks | 0,
+        numStr(s.tickMagnitude), s.tickIsHeal ? 'true' : 'false', numStr(s.shieldAmount),
+        csvCell((s.blocksTags || []).join('|')), s.priority | 0
+      ].join(',') + '\n';
+    }
+    out += '\n# REACTIONS\nId,Name,TriggerTag,ExistingTag,ConsumeExisting,ConsumeTrigger,BurstDamage,BurstHeal,ResultStatusId,ResultStacks,InternalCooldownTicks\n';
+    for (const r of (db.reactions || [])) {
+      out += [
+        csvCell(r.id), csvCell(r.name), csvCell(r.triggerTag), csvCell(r.existingTag),
+        r.consumeExisting ? 'true' : 'false', r.consumeTrigger ? 'true' : 'false',
+        numStr(r.burstDamage), numStr(r.burstHeal), csvCell(r.resultStatusId),
+        r.resultStacks | 0, r.internalCooldownTicks | 0
+      ].join(',') + '\n';
+    }
+    return out;
+  }
+
+  function toUnityCSharp(db, className = 'GeneratedStatusPreset') {
+    const cls = (className && className.trim()) ? className.trim() : 'GeneratedStatusPreset';
+    let s = '// Generated by StatusFX Pro v1.0\nusing System.Collections.Generic;\nusing StatusFXPro;\n\n';
+    s += 'public static class ' + cls + '\n{\n    public static StatusDatabase Create()\n    {\n';
+    s += '        var db = new StatusDatabase\n        {\n';
+    s += '            PresetName = ' + quote(db.presetName) + ',\n';
+    s += '            TickRate = ' + (db.tickRate | 0) + ',\n';
+    s += '            BaseMaxHp = ' + numStr(db.baseMaxHp) + '\n        };\n';
+    for (const st of (db.statuses || [])) {
+      const tags = (st.tags || []).map(quote).join(', ');
+      const btags = (st.blocksTags || []).map(quote).join(', ');
+      const mods = (st.modifiers || []).map(m =>
+        'new StatModifier(StatKey.' + m.stat + ', StatModOp.' + m.op + ', ' + numStr(m.value) + ', ' + (m.scaleWithStacks ? 'true' : 'false') + ')'
+      ).join(', ');
+      s += '        db.Statuses.Add(new StatusDefinition\n        {\n';
+      s += '            Id = ' + quote(st.id) + ', Name = ' + quote(st.name) + ',\n';
+      s += '            Category = StatusCategory.' + st.category + ', ColorHex = ' + quote(st.colorHex) + ',\n';
+      s += '            Tags = new List<string> { ' + tags + ' },\n';
+      s += '            DurationTicks = ' + (st.durationTicks | 0) + ', MaxStacks = ' + (st.maxStacks | 0) + ', Stacking = StackingPolicy.' + st.stacking + ',\n';
+      s += '            TickIntervalTicks = ' + (st.tickIntervalTicks | 0) + ', TickMagnitude = ' + numStr(st.tickMagnitude) + ', TickIsHeal = ' + (st.tickIsHeal ? 'true' : 'false') + ', ScaleTickWithStacks = ' + (st.scaleTickWithStacks ? 'true' : 'false') + ',\n';
+      s += '            ShieldAmount = ' + numStr(st.shieldAmount) + ', Priority = ' + (st.priority | 0) + ',\n';
+      s += '            BlocksTags = new List<string> { ' + btags + ' },\n';
+      s += '            Modifiers = new List<StatModifier> { ' + mods + ' }\n        });\n';
+    }
+    for (const r of (db.reactions || [])) {
+      s += '        db.Reactions.Add(new ReactionRule { Id = ' + quote(r.id) + ', Name = ' + quote(r.name) +
+        ', TriggerTag = ' + quote(r.triggerTag) + ', ExistingTag = ' + quote(r.existingTag) +
+        ', ConsumeExisting = ' + (r.consumeExisting ? 'true' : 'false') + ', ConsumeTrigger = ' + (r.consumeTrigger ? 'true' : 'false') +
+        ', BurstDamage = ' + numStr(r.burstDamage) + ', BurstHeal = ' + numStr(r.burstHeal) +
+        ', ResultStatusId = ' + quote(r.resultStatusId) + ', ResultStacks = ' + (r.resultStacks | 0) +
+        ', InternalCooldownTicks = ' + (r.internalCooldownTicks | 0) + ' });\n';
+    }
+    for (const c of (db.cooldowns || [])) {
+      s += '        db.Cooldowns.Add(new CooldownDefinition { Id = ' + quote(c.id) + ', Name = ' + quote(c.name) +
+        ', LinkedStatusId = ' + quote(c.linkedStatusId) + ', CooldownTicks = ' + (c.cooldownTicks | 0) +
+        ', MaxCharges = ' + (c.maxCharges | 0) + ', RechargeTicks = ' + (c.rechargeTicks | 0) + ' });\n';
+    }
+    s += '        return db;\n    }\n}\n';
+    return s;
+  }
+
+  const PRESETS = {
+    elemental_arpg: {
+      presetName: 'Elemental Action-RPG', tickRate: 60, baseMaxHp: 1000,
+      statuses: [
+        { id: 'wet', name: 'Wet', category: 'Debuff', colorHex: '#38bdf8', tags: ['Water', 'Dispellable'], durationTicks: 300, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Multiplicative', value: -0.2, scaleWithStacks: false }], blocksTags: [], priority: 1 },
+        { id: 'shock', name: 'Shock', category: 'DoT', colorHex: '#facc15', tags: ['Shock', 'Magic', 'Dispellable'], durationTicks: 240, maxStacks: 3, stacking: 'StackIntensity', tickIntervalTicks: 30, tickMagnitude: 12, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'electrocuted', name: 'Electrocuted', category: 'DoT', colorHex: '#fde047', tags: ['Overload', 'Dispellable'], durationTicks: 180, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 20, tickMagnitude: 22, tickIsHeal: false, scaleTickWithStacks: false, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Multiplicative', value: -0.4, scaleWithStacks: false }], blocksTags: [], priority: 3 },
+        { id: 'oil', name: 'Oil Soaked', category: 'Debuff', colorHex: '#a78bfa', tags: ['Oil', 'Dispellable'], durationTicks: 360, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'Armor', op: 'Additive', value: -10, scaleWithStacks: false }], blocksTags: [], priority: 1 },
+        { id: 'burn', name: 'Burn', category: 'DoT', colorHex: '#fb923c', tags: ['Fire', 'Dispellable'], durationTicks: 300, maxStacks: 5, stacking: 'RefreshDuration', tickIntervalTicks: 30, tickMagnitude: 14, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'inferno', name: 'Inferno', category: 'DoT', colorHex: '#ef4444', tags: ['Inferno', 'Dispellable'], durationTicks: 240, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 20, tickMagnitude: 34, tickIsHeal: false, scaleTickWithStacks: false, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 4 },
+        { id: 'frozen', name: 'Frozen', category: 'CrowdControl', colorHex: '#67e8f9', tags: ['Ice', 'CC', 'Dispellable'], durationTicks: 180, maxStacks: 1, stacking: 'Replace', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Override', value: 0, scaleWithStacks: false }, { stat: 'AttackSpeed', op: 'Override', value: 0, scaleWithStacks: false }], blocksTags: [], priority: 4 },
+        { id: 'shatter', name: 'Shattered', category: 'Debuff', colorHex: '#f472b6', tags: ['Physical', 'Dispellable'], durationTicks: 240, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'Armor', op: 'Additive', value: -25, scaleWithStacks: false }], blocksTags: [], priority: 3 },
+        { id: 'ward_shield', name: 'Arcane Ward', category: 'Shield', colorHex: '#60a5fa', tags: ['Magic'], durationTicks: 300, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 160, modifiers: [], blocksTags: [], priority: 2 }
+      ],
+      reactions: [
+        { id: 'rx_electrocute', name: 'Electrocute', triggerTag: 'Shock', existingTag: 'Water', consumeExisting: true, consumeTrigger: false, burstDamage: 45, burstHeal: 0, resultStatusId: 'electrocuted', resultStacks: 1, internalCooldownTicks: 30 },
+        { id: 'rx_inferno', name: 'Inferno Detonation', triggerTag: 'Fire', existingTag: 'Oil', consumeExisting: true, consumeTrigger: true, burstDamage: 65, burstHeal: 0, resultStatusId: 'inferno', resultStacks: 1, internalCooldownTicks: 30 },
+        { id: 'rx_shatter', name: 'Thermal Shatter', triggerTag: 'Fire', existingTag: 'Ice', consumeExisting: true, consumeTrigger: false, burstDamage: 85, burstHeal: 0, resultStatusId: 'shatter', resultStacks: 1, internalCooldownTicks: 45 }
+      ],
+      cooldowns: [
+        { id: 'cd_water', name: 'Tide Orb', linkedStatusId: 'wet', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_shock', name: 'Arc Bolt', linkedStatusId: 'shock', cooldownTicks: 25, maxCharges: 2, rechargeTicks: 110 },
+        { id: 'cd_oil', name: 'Oil Flask', linkedStatusId: 'oil', cooldownTicks: 40, maxCharges: 1, rechargeTicks: 150 },
+        { id: 'cd_fire', name: 'Ember Cast', linkedStatusId: 'burn', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_frost', name: 'Frost Nova', linkedStatusId: 'frozen', cooldownTicks: 60, maxCharges: 1, rechargeTicks: 180 },
+        { id: 'cd_ward', name: 'Arcane Ward', linkedStatusId: 'ward_shield', cooldownTicks: 60, maxCharges: 1, rechargeTicks: 200 }
+      ]
+    },
+    dark_roguelike: {
+      presetName: 'Dark Roguelike DoT & Bleed', tickRate: 60, baseMaxHp: 1000,
+      statuses: [
+        { id: 'bleed', name: 'Bleed', category: 'DoT', colorHex: '#ef4444', tags: ['Physical', 'Bleed', 'Dispellable'], durationTicks: 300, maxStacks: 5, stacking: 'IndependentInstances', tickIntervalTicks: 30, tickMagnitude: 11, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'poison', name: 'Venom', category: 'DoT', colorHex: '#4ade80', tags: ['Poison', 'Dispellable'], durationTicks: 240, maxStacks: 5, stacking: 'ExtendDuration', tickIntervalTicks: 30, tickMagnitude: 9, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'weaken', name: 'Weaken', category: 'Debuff', colorHex: '#c084fc', tags: ['Curse', 'Dispellable'], durationTicks: 300, maxStacks: 3, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'AttackPower', op: 'Multiplicative', value: -0.15, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'bone_shield', name: 'Bone Shield', category: 'Shield', colorHex: '#e2e8f0', tags: ['Bone'], durationTicks: 360, maxStacks: 3, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 90, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'blood_frenzy', name: 'Blood Frenzy', category: 'Buff', colorHex: '#fb7185', tags: ['Physical'], durationTicks: 300, maxStacks: 5, stacking: 'StackIntensity', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'AttackSpeed', op: 'Multiplicative', value: 0.1, scaleWithStacks: true }, { stat: 'CritChance', op: 'Additive', value: 0.05, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'hemorrhage', name: 'Hemorrhage', category: 'DoT', colorHex: '#be123c', tags: ['Rupture', 'Dispellable'], durationTicks: 180, maxStacks: 1, stacking: 'Replace', tickIntervalTicks: 20, tickMagnitude: 28, tickIsHeal: false, scaleTickWithStacks: false, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 4 }
+      ],
+      reactions: [
+        { id: 'rx_hemorrhage', name: 'Septic Hemorrhage', triggerTag: 'Poison', existingTag: 'Bleed', consumeExisting: true, consumeTrigger: false, burstDamage: 55, burstHeal: 0, resultStatusId: 'hemorrhage', resultStacks: 1, internalCooldownTicks: 45 }
+      ],
+      cooldowns: [
+        { id: 'cd_bleed', name: 'Serrated Slash', linkedStatusId: 'bleed', cooldownTicks: 20, maxCharges: 3, rechargeTicks: 90 },
+        { id: 'cd_poison', name: 'Plague Dart', linkedStatusId: 'poison', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_weaken', name: 'Hex of Frailty', linkedStatusId: 'weaken', cooldownTicks: 45, maxCharges: 1, rechargeTicks: 150 },
+        { id: 'cd_bone', name: 'Bone Carapace', linkedStatusId: 'bone_shield', cooldownTicks: 45, maxCharges: 2, rechargeTicks: 180 },
+        { id: 'cd_frenzy', name: 'Blood Frenzy', linkedStatusId: 'blood_frenzy', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 }
+      ]
+    },
+    moba_brawler: {
+      presetName: 'MOBA / Hero Brawler', tickRate: 60, baseMaxHp: 1200,
+      statuses: [
+        { id: 'stun', name: 'Stun', category: 'CrowdControl', colorHex: '#facc15', tags: ['CC', 'Dispellable'], durationTicks: 120, maxStacks: 1, stacking: 'HighestWins', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Override', value: 0, scaleWithStacks: false }, { stat: 'AttackSpeed', op: 'Override', value: 0, scaleWithStacks: false }], blocksTags: [], priority: 4 },
+        { id: 'slow', name: 'Crippling Slow', category: 'Debuff', colorHex: '#38bdf8', tags: ['CC', 'Dispellable'], durationTicks: 240, maxStacks: 3, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Multiplicative', value: -0.2, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'silence', name: 'Silence', category: 'CrowdControl', colorHex: '#c084fc', tags: ['Magic', 'CC', 'Dispellable'], durationTicks: 150, maxStacks: 1, stacking: 'Replace', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'AttackPower', op: 'Multiplicative', value: -0.25, scaleWithStacks: false }], blocksTags: [], priority: 3 },
+        { id: 'unstoppable', name: 'Unstoppable', category: 'Buff', colorHex: '#f97316', tags: ['Immunity'], durationTicks: 240, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Multiplicative', value: 0.15, scaleWithStacks: false }], blocksTags: ['CC'], priority: 5 },
+        { id: 'haste', name: 'Battle Haste', category: 'Buff', colorHex: '#22c55e', tags: ['Magic'], durationTicks: 240, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Multiplicative', value: 0.35, scaleWithStacks: false }, { stat: 'AttackSpeed', op: 'Multiplicative', value: 0.3, scaleWithStacks: false }], blocksTags: [], priority: 2 },
+        { id: 'dash_shield', name: 'Charge Dash Shield', category: 'Shield', colorHex: '#60a5fa', tags: ['Physical'], durationTicks: 180, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 140, modifiers: [], blocksTags: [], priority: 2 }
+      ],
+      reactions: [],
+      cooldowns: [
+        { id: 'cd_stun', name: 'Hammer Stun', linkedStatusId: 'stun', cooldownTicks: 60, maxCharges: 1, rechargeTicks: 240 },
+        { id: 'cd_slow', name: 'Frost Snare', linkedStatusId: 'slow', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_silence', name: 'Void Silence', linkedStatusId: 'silence', cooldownTicks: 60, maxCharges: 1, rechargeTicks: 210 },
+        { id: 'cd_unstop', name: 'Unstoppable', linkedStatusId: 'unstoppable', cooldownTicks: 90, maxCharges: 1, rechargeTicks: 300 },
+        { id: 'cd_haste', name: 'Sprint Haste', linkedStatusId: 'haste', cooldownTicks: 45, maxCharges: 1, rechargeTicks: 180 },
+        { id: 'cd_dash', name: 'Charge Dash', linkedStatusId: 'dash_shield', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 150 }
+      ]
+    },
+    mmo_raid: {
+      presetName: 'MMO Raid Healer & Tank', tickRate: 60, baseMaxHp: 1500,
+      statuses: [
+        { id: 'regen_hot', name: 'Rejuvenation', category: 'HoT', colorHex: '#4ade80', tags: ['Magic', 'Heal'], durationTicks: 360, maxStacks: 3, stacking: 'RefreshDuration', tickIntervalTicks: 30, tickMagnitude: 18, tickIsHeal: true, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'renew_hot', name: 'Sacred Renew', category: 'HoT', colorHex: '#fef08a', tags: ['Holy', 'Heal'], durationTicks: 300, maxStacks: 3, stacking: 'ExtendDuration', tickIntervalTicks: 20, tickMagnitude: 14, tickIsHeal: true, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'shield_barrier', name: 'Aegis Barrier', category: 'Shield', colorHex: '#38bdf8', tags: ['Holy'], durationTicks: 360, maxStacks: 1, stacking: 'HighestWins', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 240, modifiers: [{ stat: 'Armor', op: 'Additive', value: 20, scaleWithStacks: false }], blocksTags: [], priority: 3 },
+        { id: 'armor_shred', name: 'Sunder Armor', category: 'Debuff', colorHex: '#f97316', tags: ['Physical', 'Dispellable'], durationTicks: 300, maxStacks: 5, stacking: 'StackIntensity', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'Armor', op: 'Additive', value: -12, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'raid_burn', name: 'Boss Incinerate', category: 'DoT', colorHex: '#ef4444', tags: ['Fire', 'Magic', 'Dispellable'], durationTicks: 300, maxStacks: 3, stacking: 'RefreshDuration', tickIntervalTicks: 30, tickMagnitude: 24, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 3 },
+        { id: 'holy_mending', name: 'Purified Mending', category: 'HoT', colorHex: '#a7f3d0', tags: ['Blessed'], durationTicks: 180, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 30, tickMagnitude: 26, tickIsHeal: true, scaleTickWithStacks: false, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 3 }
+      ],
+      reactions: [
+        { id: 'rx_purify_fire', name: 'Holy Purify', triggerTag: 'Holy', existingTag: 'Fire', consumeExisting: true, consumeTrigger: false, burstDamage: 0, burstHeal: 45, resultStatusId: 'holy_mending', resultStacks: 1, internalCooldownTicks: 60 }
+      ],
+      cooldowns: [
+        { id: 'cd_regen', name: 'Rejuvenation', linkedStatusId: 'regen_hot', cooldownTicks: 25, maxCharges: 2, rechargeTicks: 110 },
+        { id: 'cd_renew', name: 'Sacred Renew', linkedStatusId: 'renew_hot', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 130 },
+        { id: 'cd_barrier', name: 'Aegis Barrier', linkedStatusId: 'shield_barrier', cooldownTicks: 60, maxCharges: 1, rechargeTicks: 200 },
+        { id: 'cd_shred', name: 'Boss Sunder', linkedStatusId: 'armor_shred', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_burn', name: 'Boss Incinerate', linkedStatusId: 'raid_burn', cooldownTicks: 35, maxCharges: 2, rechargeTicks: 130 }
+      ]
+    },
+    deckbuilder_autobattler: {
+      presetName: 'Deckbuilder / Auto-Battler', tickRate: 60, baseMaxHp: 800,
+      statuses: [
+        { id: 'strength', name: 'Strength', category: 'Buff', colorHex: '#f97316', tags: ['Power'], durationTicks: 480, maxStacks: 10, stacking: 'StackIntensity', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'AttackPower', op: 'Additive', value: 12, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'vulnerable', name: 'Vulnerable', category: 'Debuff', colorHex: '#f43f5e', tags: ['Curse', 'Dispellable'], durationTicks: 300, maxStacks: 5, stacking: 'ExtendDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'Armor', op: 'Additive', value: -15, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'thorns', name: 'Thorns', category: 'Buff', colorHex: '#a3e635', tags: ['Physical'], durationTicks: 360, maxStacks: 5, stacking: 'StackIntensity', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'Armor', op: 'Additive', value: 8, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'venom', name: 'Poison', category: 'DoT', colorHex: '#22c55e', tags: ['Poison', 'Dispellable'], durationTicks: 300, maxStacks: 8, stacking: 'StackIntensity', tickIntervalTicks: 30, tickMagnitude: 8, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'artifact_block', name: 'Artifact Block', category: 'Shield', colorHex: '#38bdf8', tags: ['Artifact'], durationTicks: 360, maxStacks: 3, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 80, modifiers: [], blocksTags: ['Curse', 'Poison'], priority: 3 },
+        { id: 'catalyst_burst', name: 'Catalyst Acid', category: 'DoT', colorHex: '#84cc16', tags: ['Acid', 'Dispellable'], durationTicks: 180, maxStacks: 1, stacking: 'Replace', tickIntervalTicks: 30, tickMagnitude: 30, tickIsHeal: false, scaleTickWithStacks: false, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 4 }
+      ],
+      reactions: [
+        { id: 'rx_catalyst', name: 'Catalyst Melt', triggerTag: 'Poison', existingTag: 'Curse', consumeExisting: true, consumeTrigger: false, burstDamage: 50, burstHeal: 0, resultStatusId: 'catalyst_burst', resultStacks: 1, internalCooldownTicks: 45 }
+      ],
+      cooldowns: [
+        { id: 'cd_str', name: 'Inflame (+Str)', linkedStatusId: 'strength', cooldownTicks: 25, maxCharges: 3, rechargeTicks: 100 },
+        { id: 'cd_vuln', name: 'Bash (Vuln)', linkedStatusId: 'vulnerable', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_thorns', name: 'Caltrops', linkedStatusId: 'thorns', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_venom', name: 'Deadly Poison', linkedStatusId: 'venom', cooldownTicks: 20, maxCharges: 3, rechargeTicks: 90 },
+        { id: 'cd_artifact', name: 'Artifact Ward', linkedStatusId: 'artifact_block', cooldownTicks: 60, maxCharges: 1, rechargeTicks: 180 }
+      ]
+    },
+    survival_debuffs: {
+      presetName: 'Survival Debuffs', tickRate: 60, baseMaxHp: 1000,
+      statuses: [
+        { id: 'hypothermia', name: 'Hypothermia', category: 'DoT', colorHex: '#38bdf8', tags: ['Cold', 'Env', 'Dispellable'], durationTicks: 360, maxStacks: 3, stacking: 'RefreshDuration', tickIntervalTicks: 45, tickMagnitude: 12, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Multiplicative', value: -0.15, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'bleeding', name: 'Open Wound', category: 'DoT', colorHex: '#ef4444', tags: ['Bleed', 'Dispellable'], durationTicks: 300, maxStacks: 4, stacking: 'IndependentInstances', tickIntervalTicks: 30, tickMagnitude: 11, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 2 },
+        { id: 'dehydration', name: 'Dehydration', category: 'Debuff', colorHex: '#f59e0b', tags: ['Env', 'Dispellable'], durationTicks: 420, maxStacks: 3, stacking: 'ExtendDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'AttackSpeed', op: 'Multiplicative', value: -0.12, scaleWithStacks: true }, { stat: 'MoveSpeed', op: 'Multiplicative', value: -0.1, scaleWithStacks: true }], blocksTags: [], priority: 2 },
+        { id: 'bandage_hot', name: 'Field Bandage', category: 'HoT', colorHex: '#4ade80', tags: ['Medical'], durationTicks: 240, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 30, tickMagnitude: 24, tickIsHeal: true, scaleTickWithStacks: false, shieldAmount: 0, modifiers: [], blocksTags: [], priority: 3 },
+        { id: 'adrenaline', name: 'Adrenaline Shot', category: 'Buff', colorHex: '#f43f5e', tags: ['Medical'], durationTicks: 240, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 0, tickMagnitude: 0, tickIsHeal: false, scaleTickWithStacks: true, shieldAmount: 0, modifiers: [{ stat: 'MoveSpeed', op: 'Multiplicative', value: 0.25, scaleWithStacks: false }, { stat: 'AttackSpeed', op: 'Multiplicative', value: 0.25, scaleWithStacks: false }, { stat: 'CritChance', op: 'Additive', value: 0.15, scaleWithStacks: false }], blocksTags: [], priority: 3 },
+        { id: 'warmth_buff', name: 'Campfire Warmth', category: 'HoT', colorHex: '#fb923c', tags: ['Thermal'], durationTicks: 240, maxStacks: 1, stacking: 'RefreshDuration', tickIntervalTicks: 40, tickMagnitude: 15, tickIsHeal: true, scaleTickWithStacks: false, shieldAmount: 0, modifiers: [], blocksTags: ['Cold'], priority: 3 }
+      ],
+      reactions: [
+        { id: 'rx_clot_wound', name: 'Bandage Clot', triggerTag: 'Medical', existingTag: 'Bleed', consumeExisting: true, consumeTrigger: false, burstDamage: 0, burstHeal: 25, resultStatusId: '', resultStacks: 1, internalCooldownTicks: 30 }
+      ],
+      cooldowns: [
+        { id: 'cd_cold', name: 'Blizzard Chill', linkedStatusId: 'hypothermia', cooldownTicks: 30, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_wound', name: 'Laceration', linkedStatusId: 'bleeding', cooldownTicks: 25, maxCharges: 3, rechargeTicks: 100 },
+        { id: 'cd_thirst', name: 'Heat Exhaustion', linkedStatusId: 'dehydration', cooldownTicks: 35, maxCharges: 2, rechargeTicks: 120 },
+        { id: 'cd_bandage', name: 'Field Bandage', linkedStatusId: 'bandage_hot', cooldownTicks: 45, maxCharges: 2, rechargeTicks: 160 },
+        { id: 'cd_adren', name: 'Adrenaline Shot', linkedStatusId: 'adrenaline', cooldownTicks: 60, maxCharges: 1, rechargeTicks: 240 },
+        { id: 'cd_warmth', name: 'Campfire Warmth', linkedStatusId: 'warmth_buff', cooldownTicks: 60, maxCharges: 1, rechargeTicks: 200 }
+      ]
+    }
+  };
+
+  global.StatusFXEngine = {
+    MAX_REACTION_CHAIN_DEPTH,
+    PRESET_KEYS: Object.keys(PRESETS),
+    LITE_PRESET_KEYS: ['elemental_arpg', 'dark_roguelike', 'moba_brawler'],
+    createPreset(key) {
+      return cloneDb(PRESETS[key] || PRESETS.elemental_arpg);
+    },
+    CooldownTracker,
+    StatusRunner,
+    auditDatabase,
+    toJson,
+    toCsv,
+    toUnityCSharp
+  };
+})(window);
+
+</script>
+<script>
+// StatusFX Pro v1.0 — Interactive 60fps Combat Dummy & Timeline Sandbox UI
+(function () {
+  'use strict';
+
+  const E = window.StatusFXEngine;
+  const IS_LITE = !!window.__STATUSFX_LITE__;
+  const UPGRADE_URL = 'https://wuyoung.gumroad.com/l/statusfx-pro';
+
+  let currentPresetKey = 'elemental_arpg';
+  let db = E.createPreset(currentPresetKey);
+  let runner = new E.StatusRunner(db);
+  let latest = runner.step(0);
+  let paused = false;
+  let speed = 1;
+  let activeTab = 'inspector';
+  let selectedStatusId = db.statuses[0] ? db.statuses[0].id : '';
+  let exportFormat = 'json';
+
+  const history = []; // { tick, hp, maxHp, shield, dps, active: [{id, color, stacks}] }
+  const floaters = []; // { x, y, vy, text, color, life, maxLife, big }
+  const particles = []; // { x, y, vx, vy, color, life, size }
+  const combatLog = [];
+  let hitFlash = 0;
+  let recentDamageWindow = []; // last 60 ticks damage
+
+  const $ = id => document.getElementById(id);
+
+  function addLog(text, cls) {
+    combatLog.unshift({ tick: latest.tick, text, cls: cls || '' });
+    if (combatLog.length > 40) combatLog.pop();
+  }
+
+  function spawnFloater(text, color, big) {
+    let y = big ? 76 : 112;
+    for (let i = 0; i < floaters.length; i++) {
+      if (Math.abs(floaters[i].y - y) < 18) y -= 20;
+    }
+    if (y < 24) y = 24 + (floaters.length % 4) * 19;
+    floaters.push({
+      x: 210 + (Math.random() - 0.5) * (big ? 20 : 84),
+      y,
+      vy: big ? -0.75 : -0.55,
+      text, color, life: big ? 68 : 50, maxLife: big ? 68 : 50, big: !!big
+    });
+  }
+
+  function spawnParticles(color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 0.7 + Math.random() * 2.2;
+      particles.push({
+        x: 210 + Math.cos(ang) * 24,
+        y: 120 + Math.sin(ang) * 24,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 0.6,
+        color, life: 28 + Math.random() * 22, size: 2 + Math.random() * 3
+      });
+    }
+  }
+
+  function processStepEvents(res) {
+    recentDamageWindow.push(res.totalDamageThisStep);
+    if (recentDamageWindow.length > 60) recentDamageWindow.shift();
+    let dps = 0;
+    for (let i = 0; i < recentDamageWindow.length; i++) dps += recentDamageWindow[i];
+
+    for (const rx of res.reactionEvents) {
+      hitFlash = 1.0;
+      const label = rx.burstDamage > 0
+        ? '-' + rx.burstDamage + ' ' + rx.ruleName.toUpperCase() + '!'
+        : '+' + rx.burstHeal + ' ' + rx.ruleName.toUpperCase() + '!';
+      spawnFloater(label, rx.burstDamage > 0 ? '#fde047' : '#4ade80', true);
+      spawnParticles('#fde047', 16);
+      addLog('⚡ REACTION [' + rx.ruleName + '] ' + rx.existingStatusId + ' + ' + rx.triggerStatusId + (rx.burstDamage > 0 ? ' (-' + rx.burstDamage + ' dmg)' : ' (+' + rx.burstHeal + ' heal)') + (rx.spawnedStatusId ? ' -> ' + rx.spawnedStatusId : ''), 'log-rx');
+    }
+    for (const tk of res.tickEvents) {
+      const def = db.statuses.find(s => s.id === tk.statusId);
+      const col = tk.isHeal ? '#4ade80' : (def ? def.colorHex : '#fb7185');
+      if (tk.isHeal) {
+        spawnFloater('+' + tk.amount, '#4ade80', false);
+        addLog('+' + tk.amount + ' HoT (' + tk.statusId + ' x' + tk.stacks + ')', 'log-heal');
+      } else {
+        hitFlash = Math.max(hitFlash, 0.45);
+        spawnFloater(tk.shieldAbsorbed > 0 ? '-' + tk.amount + ' (SH)' : '-' + tk.amount, col, false);
+        addLog('-' + tk.amount + ' DoT (' + tk.statusId + ' x' + tk.stacks + ')' + (tk.shieldAbsorbed > 0 ? ' [shield ' + tk.shieldAbsorbed + ']' : ''), 'log-dmg');
+      }
+      spawnParticles(col, 4);
+    }
+    for (const lc of res.lifecycleEvents) {
+      if (lc.kind === 'Blocked') {
+        spawnFloater('BLOCKED!', '#94a3b8', true);
+        addLog('🛡 BLOCKED ' + lc.statusId + ' (' + lc.detail + ')', 'log-blk');
+      } else if (lc.kind === 'Cleansed' || lc.kind === 'Dispelled') {
+        spawnFloater('CLEANSED', '#38bdf8', false);
+        addLog('✨ ' + lc.kind + ' ' + lc.statusId, 'log-heal');
+      }
+    }
+
+    history.push({
+      tick: res.tick,
+      hp: res.currentHp,
+      maxHp: res.maxHp,
+      shield: res.currentShield,
+      dps,
+      active: res.activeStatuses.map(a => {
+        const def = db.statuses.find(s => s.id === a.statusId);
+        return { id: a.statusId, name: def ? def.name : a.statusId, color: def ? def.colorHex : '#38bdf8', stacks: a.stacks };
+      })
+    });
+    if (history.length > 360) history.shift();
+  }
+
+  function stepSim(n) {
+    for (let i = 0; i < n; i++) {
+      latest = runner.step(1);
+      processStepEvents(latest);
+    }
+    renderLiveWidgets();
+  }
+
+  function resetSim() {
+    runner.loadDatabase(db);
+    runner.setHp(db.baseMaxHp * 0.85);
+    latest = runner.step(0);
+    history.length = 0;
+    floaters.length = 0;
+    particles.length = 0;
+    combatLog.length = 0;
+    recentDamageWindow.length = 0;
+    history.push({ tick: 0, hp: latest.currentHp, maxHp: latest.maxHp, shield: latest.currentShield, dps: 0, active: [] });
+    addLog('Reset combat dummy (' + db.presetName + ', HP ' + latest.currentHp + '/' + latest.maxHp + ')', '');
+    renderAll();
+  }
+
+  function selectPreset(key) {
+    if (IS_LITE && !E.LITE_PRESET_KEYS.includes(key)) {
+      window.open(UPGRADE_URL, '_blank', 'noopener');
+      return;
+    }
+    currentPresetKey = key;
+    db = E.createPreset(key);
+    selectedStatusId = db.statuses[0] ? db.statuses[0].id : '';
+    resetSim();
+  }
+
+  function renderPresetList() {
+    const el = $('presetList');
+    el.innerHTML = '';
+    for (const key of E.PRESET_KEYS) {
+      const p = E.createPreset(key);
+      const locked = IS_LITE && !E.LITE_PRESET_KEYS.includes(key);
+      const btn = document.createElement('button');
+      btn.className = 'preset-item' + (key === currentPresetKey ? ' active' : '') + (locked ? ' locked' : '');
+      btn.dataset.preset = key;
+      btn.innerHTML = '<span>' + p.presetName + '</span><span class="badge ' + (locked ? 'lite' : '') + '">' + (locked ? 'PRO' : p.statuses.length + ' FX') + '</span>';
+      btn.onclick = () => selectPreset(key);
+      el.appendChild(btn);
+    }
+  }
+
+  function renderInspector() {
+    const list = $('statusList');
+    list.innerHTML = '';
+    for (const s of db.statuses) {
+      const row = document.createElement('button');
+      row.className = 'list-row' + (s.id === selectedStatusId ? ' active' : '');
+      row.innerHTML = '<span style="display:flex;align-items:center;gap:6px;"><span class="dot" style="background:' + s.colorHex + '"></span><strong>' + s.name + '</strong></span><span style="color:var(--muted);font-size:11px;">' + s.category + ' · ' + s.stacking.replace('Duration', 'Dur') + '</span>';
+      row.onclick = () => { selectedStatusId = s.id; renderInspector(); };
+      list.appendChild(row);
+    }
+
+    const s = db.statuses.find(x => x.id === selectedStatusId) || db.statuses[0];
+    const form = $('statusEditor');
+    if (!s) { form.innerHTML = '<div style="color:var(--muted)">No status selected.</div>'; return; }
+    const ro = IS_LITE ? 'disabled' : '';
+    form.innerHTML =
+      '<div class="field-grid">' +
+        '<div class="field"><label>Name</label><input id="edName" value="' + s.name.replace(/"/g, '&quot;') + '" ' + ro + '></div>' +
+        '<div class="field"><label>Category</label><select id="edCat" ' + ro + '>' +
+          ['Buff','Debuff','DoT','HoT','CrowdControl','Shield'].map(c => '<option ' + (c === s.category ? 'selected' : '') + '>' + c + '</option>').join('') +
+        '</select></div>' +
+        '<div class="field"><label>Duration (ticks)</label><input id="edDur" type="number" min="0" max="3600" value="' + s.durationTicks + '" ' + ro + '></div>' +
+        '<div class="field"><label>Max Stacks</label><input id="edMax" type="number" min="1" max="99" value="' + s.maxStacks + '" ' + ro + '></div>' +
+        '<div class="field"><label>Stacking Policy</label><select id="edStack" ' + ro + '>' +
+          ['RefreshDuration','ExtendDuration','StackIntensity','IndependentInstances','HighestWins','Replace'].map(p => '<option ' + (p === s.stacking ? 'selected' : '') + '>' + p + '</option>').join('') +
+        '</select></div>' +
+        '<div class="field"><label>Tick Interval (t)</label><input id="edInt" type="number" min="0" max="600" value="' + s.tickIntervalTicks + '" ' + ro + '></div>' +
+        '<div class="field"><label>Tick Magnitude</label><input id="edMag" type="number" step="1" value="' + s.tickMagnitude + '" ' + ro + '></div>' +
+        '<div class="field"><label>Shield Amount</label><input id="edSh" type="number" step="5" value="' + s.shieldAmount + '" ' + ro + '></div>' +
+      '</div>' +
+      '<div class="field" style="margin-top:8px;"><label>Tags (comma separated)</label><input id="edTags" value="' + (s.tags || []).join(', ') + '" ' + ro + '></div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">' +
+        '<button class="btn primary sm" id="btnApplySelected">Apply ' + s.name + '</button>' +
+        (IS_LITE ? '<a class="btn upgrade sm" href="' + UPGRADE_URL + '" target="_blank" rel="noopener">Unlock Editing in Pro</a>' : '<button class="btn sm" id="btnSaveStatus">Apply Changes</button>') +
+      '</div>';
+
+    $('btnApplySelected').onclick = () => {
+      runner.applyStatus(s.id, 'inspector', 1);
+      stepSim(1);
+    };
+    if (!IS_LITE && $('btnSaveStatus')) {
+      $('btnSaveStatus').onclick = () => {
+        s.name = $('edName').value.trim() || s.id;
+        s.category = $('edCat').value;
+        s.durationTicks = Math.max(0, parseInt($('edDur').value, 10) || 0);
+        s.maxStacks = Math.max(1, parseInt($('edMax').value, 10) || 1);
+        s.stacking = $('edStack').value;
+        s.tickIntervalTicks = Math.max(0, parseInt($('edInt').value, 10) || 0);
+        s.tickMagnitude = parseFloat($('edMag').value) || 0;
+        s.shieldAmount = Math.max(0, parseFloat($('edSh').value) || 0);
+        s.tags = $('edTags').value.split(',').map(x => x.trim()).filter(Boolean);
+        runner.loadDatabase(db);
+        runner.setHp(latest.currentHp);
+        renderInspector();
+        renderAudit();
+        renderExport();
+      };
+    }
+
+    const rxEl = $('reactionList');
+    rxEl.innerHTML = '';
+    if (!db.reactions.length) {
+      rxEl.innerHTML = '<div style="color:var(--muted);font-size:11px;">No elemental reactions in this preset.</div>';
+    } else {
+      for (const r of db.reactions) {
+        const div = document.createElement('div');
+        div.className = 'audit-item Info';
+        div.innerHTML = '<strong>' + r.name + '</strong>: <code>' + r.existingTag + '</code> + <code>' + r.triggerTag + '</code> → ' +
+          (r.burstDamage > 0 ? '-' + r.burstDamage + ' dmg' : '+' + r.burstHeal + ' heal') +
+          (r.resultStatusId ? ' + <em>' + r.resultStatusId + '</em>' : '') + ' (ICD ' + r.internalCooldownTicks + 't)';
+        rxEl.appendChild(div);
+      }
+    }
+  }
+
+  function renderAudit() {
+    const findings = E.auditDatabase(db);
+    const badge = $('auditBadge');
+    const errs = findings.filter(f => f.severity === 'Error').length;
+    const warns = findings.filter(f => f.severity === 'Warning').length;
+    badge.className = 'badge ' + (errs > 0 ? 'err' : (warns > 0 ? 'warn' : 'ok'));
+    badge.textContent = findings.length === 0 ? '0 Issues' : findings.length + ' Finding(s)';
+
+    const box = $('auditList');
+    box.innerHTML = '';
+    if (findings.length === 0) {
+      box.innerHTML = '<div class="audit-item Info">✓ Database passed all 18 StatusAuditor checks with 0 errors and 0 warnings.</div>';
+    } else {
+      for (const f of findings) {
+        const d = document.createElement('div');
+        d.className = 'audit-item ' + f.severity;
+        d.innerHTML = '<strong>[' + f.code + ']</strong> ' + f.message;
+        box.appendChild(d);
+      }
+    }
+  }
+
+  function getExportText() {
+    if (exportFormat === 'csv') return E.toCsv(db);
+    if (exportFormat === 'csharp') return E.toUnityCSharp(db, 'StatusFXGeneratedPreset');
+    return E.toJson(db);
+  }
+
+  function renderExport() {
+    const full = getExportText();
+    const ta = $('exportText');
+    if (IS_LITE) {
+      const previewLines = full.split('\n').slice(0, 14).join('\n');
+      ta.value = previewLines + '\n\n// --- Full JSON / CSV / Unity C# Export unlocked in StatusFX Pro ---\n// Upgrade: ' + UPGRADE_URL;
+    } else {
+      ta.value = full;
+    }
+  }
+
+  function renderSkillBar() {
+    const bar = $('skillBar');
+    bar.innerHTML = '';
+    const cds = db.cooldowns || [];
+    const states = latest.cooldowns || [];
+    cds.forEach((cd, idx) => {
+      const st = states.find(x => x.cooldownId === cd.id) || { charges: cd.maxCharges, maxCharges: cd.maxCharges, cooldownRemainingTicks: 0, rechargeRemainingTicks: 0 };
+      const linked = db.statuses.find(s => s.id === cd.linkedStatusId);
+      const btn = document.createElement('button');
+      btn.className = 'skill-btn';
+      btn.dataset.cd = cd.id;
+      const locked = st.charges <= 0 || st.cooldownRemainingTicks > 0;
+      btn.disabled = locked;
+      btn.style.borderLeft = '3px solid ' + (linked ? linked.colorHex : '#38bdf8');
+      const statusText = st.cooldownRemainingTicks > 0
+        ? 'CD ' + (st.cooldownRemainingTicks / 60).toFixed(1) + 's'
+        : (st.charges < st.maxCharges ? st.charges + '/' + st.maxCharges + ' (+' + (st.rechargeRemainingTicks / 60).toFixed(1) + 's)' : st.charges + '/' + st.maxCharges + ' READY');
+      btn.innerHTML = '<span class="key">' + (idx + 1) + '</span><span class="sname">' + cd.name + '</span><span class="smeta">' + statusText + '</span>';
+      btn.onclick = () => {
+        if (runner.useAbility(cd.id, 'player')) {
+          stepSim(1);
+        }
+      };
+      bar.appendChild(btn);
+    });
+  }
+
+  function renderLiveWidgets() {
+    const hpPct = latest.maxHp > 0 ? (latest.currentHp / latest.maxHp * 100) : 0;
+    const shPct = latest.maxHp > 0 ? Math.min(100, (latest.currentShield / (latest.maxHp * 0.4) * 100)) : 0;
+    $('hpText').textContent = latest.currentHp.toFixed(1) + ' / ' + latest.maxHp.toFixed(0);
+    $('shText').textContent = latest.currentShield.toFixed(1);
+    $('tickText').textContent = 'Tick ' + latest.tick + ' (' + (latest.tick / 60).toFixed(1) + 's)';
+    $('hpBar').style.width = hpPct.toFixed(1) + '%';
+    $('shBar').style.width = shPct.toFixed(1) + '%';
+
+    // Active status chips
+    const strip = $('statusStrip');
+    strip.innerHTML = '';
+    if (latest.activeStatuses.length === 0) {
+      strip.innerHTML = '<span style="color:var(--muted);font-size:11px;align-self:center;">No active status effects — press 1–6 or click an ability below.</span>';
+    } else {
+      for (const a of latest.activeStatuses) {
+        const def = db.statuses.find(s => s.id === a.statusId);
+        const chip = document.createElement('div');
+        chip.className = 'status-chip';
+        chip.style.borderColor = def ? def.colorHex : '#38bdf8';
+        chip.title = 'Click to remove ' + (def ? def.name : a.statusId);
+        chip.innerHTML = '<span class="dot" style="background:' + (def ? def.colorHex : '#38bdf8') + '"></span>' +
+          '<span>' + (def ? def.name : a.statusId) + '</span>' +
+          '<span class="stk">x' + a.stacks + '</span>' +
+          '<span class="rem">' + (a.remainingTicks / 60).toFixed(1) + 's</span>';
+        chip.onclick = () => { runner.removeStatus(a.statusId); stepSim(1); };
+        strip.appendChild(chip);
+      }
+    }
+
+    // Stat gauges
+    const st = latest.stats;
+    const base = runner.baseStats;
+    const statsCfg = [
+      { id: 'MoveSpeed', label: 'Move Spd', val: st.moveSpeed.toFixed(0), diff: st.moveSpeed - base.moveSpeed, fmt: d => (d >= 0 ? '+' : '') + d.toFixed(0) },
+      { id: 'AttackPower', label: 'Atk Power', val: st.attackPower.toFixed(0), diff: st.attackPower - base.attackPower, fmt: d => (d >= 0 ? '+' : '') + d.toFixed(0) },
+      { id: 'Armor', label: 'Armor', val: st.armor.toFixed(0), diff: st.armor - base.armor, fmt: d => (d >= 0 ? '+' : '') + d.toFixed(0) },
+      { id: 'AttackSpeed', label: 'Atk Spd', val: st.attackSpeed.toFixed(2) + 'x', diff: st.attackSpeed - base.attackSpeed, fmt: d => (d >= 0 ? '+' : '') + d.toFixed(2) },
+      { id: 'CritChance', label: 'Crit %', val: (st.critChance * 100).toFixed(0) + '%', diff: st.critChance - base.critChance, fmt: d => (d >= 0 ? '+' : '') + (d * 100).toFixed(0) + '%' }
+    ];
+    const sg = $('statGrid');
+    sg.innerHTML = statsCfg.map(x => {
+      const cls = x.diff > 0.001 ? 'pos' : (x.diff < -0.001 ? 'neg' : '');
+      return '<div class="stat-box"><div class="stat-label">' + x.label + '</div><div class="stat-val">' + x.val + '</div><div class="stat-delta ' + cls + '">' + (Math.abs(x.diff) > 0.001 ? x.fmt(x.diff) : 'base') + '</div></div>';
+    }).join('');
+
+    renderSkillBar();
+
+    const logEl = $('combatLog');
+    logEl.innerHTML = combatLog.slice(0, 14).map(l => '<div class="' + l.cls + '">[t' + l.tick + '] ' + l.text + '</div>').join('');
+  }
+
+  function drawDummyCanvas() {
+    const cv = $('dummyCanvas');
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Subtle grid
+    ctx.strokeStyle = 'rgba(56,189,248,0.06)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    const cx = W * 0.5, cy = H * 0.54;
+    const shakeX = hitFlash > 0.05 ? (Math.random() - 0.5) * 8 * hitFlash : 0;
+    const shakeY = hitFlash > 0.05 ? (Math.random() - 0.5) * 6 * hitFlash : 0;
+    hitFlash *= 0.86;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 68, 52, 13, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Active status aura rings
+    latest.activeStatuses.forEach((a, idx) => {
+      const def = db.statuses.find(s => s.id === a.statusId);
+      const col = def ? def.colorHex : '#38bdf8';
+      const r = 56 + idx * 9;
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 2.5;
+      const frac = a.totalDurationTicks > 0 ? (a.remainingTicks / a.totalDurationTicks) : 1;
+      ctx.beginPath();
+      ctx.arc(cx + shakeX, cy + shakeY - 6, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Combat Dummy silhouette
+    ctx.save();
+    ctx.translate(cx + shakeX, cy + shakeY);
+    const bodyCol = hitFlash > 0.25 ? '#fda4af' : '#1e293b';
+    const strokeCol = hitFlash > 0.25 ? '#f43f5e' : '#64748b';
+    // Post
+    ctx.fillStyle = '#334155'; ctx.fillRect(-7, 24, 14, 42);
+    // Torso
+    ctx.fillStyle = bodyCol; ctx.strokeStyle = strokeCol; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-26, -24, 52, 54, 12); ctx.fill(); ctx.stroke();
+    // Shoulders
+    ctx.beginPath(); ctx.roundRect(-42, -16, 84, 14, 7); ctx.fill(); ctx.stroke();
+    // Head
+    ctx.beginPath(); ctx.arc(0, -44, 17, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Target bullseye
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 2, 13, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 2, 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // Shield hex barrier
+    if (latest.currentShield > 0) {
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = 'rgba(56,189,248,0.12)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 3) * i - Math.PI / 6;
+        const px = cx + Math.cos(ang) * 64;
+        const py = cy - 6 + Math.sin(ang) * 64;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx; p.y += p.vy; p.life -= 1;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.min(1, p.life / 25);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating combat numbers
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      const f = floaters[i];
+      f.y += f.vy; f.life -= 1;
+      if (f.life <= 0) { floaters.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, f.life / 18);
+      ctx.font = (f.big ? '800 15px' : '700 12px') + ' ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#050814';
+      ctx.fillText(f.text, f.x + 1, f.y + 1);
+      ctx.fillStyle = f.color;
+      ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+
+    // Corner HUD
+    ctx.fillStyle = 'rgba(148,163,184,0.85)';
+    ctx.font = '600 11px ui-monospace, monospace';
+    ctx.fillText('60Hz DETERMINISTIC DUMMY', 12, 18);
+    ctx.fillText(paused ? 'PAUSED' : (speed + 'x LIVE'), W - 64, 18);
+  }
+
+  function drawTimelineCanvas() {
+    const cv = $('timelineCanvas');
+    const ctx = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#080e1c';
+    ctx.fillRect(0, 0, W, H);
+
+    const chartH = 128;
+    const padL = 38, padR = 12, padT = 14;
+    const plotW = W - padL - padR;
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(51,65,85,0.45)';
+    ctx.lineWidth = 1;
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillStyle = '#64748b';
+    for (let i = 0; i <= 4; i++) {
+      const y = padT + (chartH - padT) * (i / 4);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      const pct = (100 - i * 25) + '%';
+      ctx.fillText(pct, 6, y + 3);
+    }
+
+    if (history.length > 1) {
+      const n = history.length;
+      const xOf = idx => padL + (idx / Math.max(1, 359)) * plotW;
+
+      // HP curve
+      ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const h = history[i];
+        const y = padT + (chartH - padT) * (1 - clamp01(h.hp / Math.max(1, h.maxHp)));
+        if (i === 0) ctx.moveTo(xOf(i), y); else ctx.lineTo(xOf(i), y);
+      }
+      ctx.stroke();
+
+      // Shield curve
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const h = history[i];
+        const y = padT + (chartH - padT) * (1 - clamp01(h.shield / Math.max(1, h.maxHp * 0.4)));
+        if (i === 0) ctx.moveTo(xOf(i), y); else ctx.lineTo(xOf(i), y);
+      }
+      ctx.stroke();
+
+      // DPS curve
+      ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const h = history[i];
+        const y = padT + (chartH - padT) * (1 - clamp01(h.dps / 250));
+        if (i === 0) ctx.moveTo(xOf(i), y); else ctx.lineTo(xOf(i), y);
+      }
+      ctx.stroke();
+
+      // Active effect Gantt lanes underneath
+      const laneTop = chartH + 14;
+      const seen = [];
+      for (let i = 0; i < n; i++) {
+        for (const a of history[i].active) {
+          if (!seen.find(x => x.id === a.id)) seen.push({ id: a.id, name: a.name, color: a.color });
+        }
+      }
+      const maxLanes = Math.min(5, seen.length);
+      for (let l = 0; l < maxLanes; l++) {
+        const item = seen[l];
+        const y = laneTop + l * 13;
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText(item.id.slice(0, 6), 4, y + 8);
+        ctx.fillStyle = item.color;
+        for (let i = 0; i < n; i++) {
+          if (history[i].active.some(a => a.id === item.id)) {
+            ctx.fillRect(xOf(i), y, Math.max(2, plotW / 359 + 0.5), 8);
+          }
+        }
+      }
+    }
+
+    // Legend
+    ctx.font = '700 10px ui-monospace, monospace';
+    ctx.fillStyle = '#4ade80'; ctx.fillText('■ HP', padL + 4, 11);
+    ctx.fillStyle = '#38bdf8'; ctx.fillText('■ SHIELD', padL + 46, 11);
+    ctx.fillStyle = '#fb923c'; ctx.fillText('■ DPS (60t)', padL + 114, 11);
+  }
+
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+
+  function openTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    $('tabInspector').classList.toggle('hidden', tab !== 'inspector');
+    $('tabAudit').classList.toggle('hidden', tab !== 'audit');
+    $('tabExport').classList.toggle('hidden', tab !== 'export');
+    if (tab === 'audit') renderAudit();
+    if (tab === 'export') renderExport();
+  }
+
+  function renderAll() {
+    renderPresetList();
+    renderInspector();
+    renderAudit();
+    renderExport();
+    renderLiveWidgets();
+  }
+
+  function bindEvents() {
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+    $('btnPause').onclick = () => { paused = !paused; $('btnPause').textContent = paused ? '▶ Resume' : '⏸ Pause'; };
+    $('btnStep30').onclick = () => stepSim(30);
+    $('btnReset').onclick = () => resetSim();
+    $('btnCleanse').onclick = () => { runner.cleanseByTag('Dispellable', 99); stepSim(1); };
+    $('btnSpeed').onclick = () => {
+      speed = speed === 1 ? 2 : (speed === 2 ? 0.5 : 1);
+      $('btnSpeed').textContent = speed + 'x';
+    };
+
+    document.querySelectorAll('[data-expfmt]').forEach(b => {
+      b.onclick = () => {
+        exportFormat = b.dataset.expfmt;
+        document.querySelectorAll('[data-expfmt]').forEach(x => x.classList.toggle('primary', x === b));
+        renderExport();
+      };
+    });
+
+    $('btnCopyExport').onclick = () => {
+      if (IS_LITE) { window.open(UPGRADE_URL, '_blank', 'noopener'); return; }
+      const txt = getExportText();
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+      $('btnCopyExport').textContent = 'Copied!';
+      setTimeout(() => { $('btnCopyExport').textContent = 'Copy'; }, 1200);
+    };
+
+    $('btnDownloadExport').onclick = () => {
+      if (IS_LITE) { window.open(UPGRADE_URL, '_blank', 'noopener'); return; }
+      const txt = getExportText();
+      const ext = exportFormat === 'csv' ? 'csv' : (exportFormat === 'csharp' ? 'cs' : 'json');
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'statusfx_' + currentPresetKey + '.' + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+
+    window.addEventListener('keydown', e => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); $('btnPause').click(); }
+      else if (e.key === 'r' || e.key === 'R') resetSim();
+      else if (e.key === 'c' || e.key === 'C') $('btnCleanse').click();
+      else if (e.key >= '1' && e.key <= '6') {
+        const idx = parseInt(e.key, 10) - 1;
+        if (db.cooldowns[idx] && runner.useAbility(db.cooldowns[idx].id, 'hotkey')) stepSim(1);
+      }
+    });
+  }
+
+  let acc = 0, lastTs = 0;
+  function loop(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (!paused) {
+      acc += dt * 60 * speed;
+      const steps = Math.min(4, Math.floor(acc));
+      if (steps > 0) {
+        acc -= steps;
+        stepSim(steps);
+      }
+    }
+    drawDummyCanvas();
+    drawTimelineCanvas();
+    requestAnimationFrame(loop);
+  }
+
+  window.StatusFXApp = {
+    selectPreset,
+    openTab,
+    stepSim,
+    resetSim,
+    getRunner: () => runner,
+    getDb: () => db,
+    getLatest: () => latest,
+    triggerComboDemo() {
+      resetSim();
+      if (currentPresetKey === 'elemental_arpg') {
+        runner.applyStatus('ward_shield');
+        runner.applyStatus('wet');
+        runner.applyStatus('shock');
+        stepSim(25);
+        runner.applyStatus('oil');
+        runner.applyStatus('burn');
+        stepSim(45);
+      } else {
+        for (let i = 0; i < Math.min(3, db.cooldowns.length); i++) {
+          runner.useAbility(db.cooldowns[i].id, 'demo');
+          stepSim(20);
+        }
+      }
+    }
+  };
+
+  bindEvents();
+  resetSim();
+  requestAnimationFrame(loop);
+  document.body.setAttribute('data-ready', '1');
+})();
+
+</script>
+</body>
+</html>
